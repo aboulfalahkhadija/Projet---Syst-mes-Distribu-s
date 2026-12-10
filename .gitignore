@@ -31,3 +31,10 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Secrets & données locales ###
+.env
+data/
+**/data/*.db
+dist/
+.angular/

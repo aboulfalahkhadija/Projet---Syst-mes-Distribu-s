@@ -1,0 +1,136 @@
+{
+  "realm": "ebank",
+  "enabled": true,
+  "displayName": "eBankBot",
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "accessTokenLifespan": 900,
+  "roles": {
+    "realm": [
+      {
+        "name": "CLIENT",
+        "description": "Client eBankBot : dépose et consulte ses propres demandes"
+      },
+      {
+        "name": "CONSEILLER",
+        "description": "Conseiller : consulte, traite les demandes et accède au tableau de bord"
+      },
+      {
+        "name": "BOT",
+        "description": "Compte de service du chatbot (appel des outils MCP)"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "ebank-angular",
+      "name": "eBankBot Angular",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "implicitFlowEnabled": false,
+      "redirectUris": [
+        "http://localhost:4200/*",
+        "http://localhost/*"
+      ],
+      "webOrigins": [
+        "http://localhost:4200",
+        "http://localhost"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:4200/*##http://localhost/*"
+      }
+    },
+    {
+      "clientId": "ebank-bot",
+      "name": "eBankBot Telegram bot (MCP)",
+      "enabled": true,
+      "publicClient": false,
+      "protocol": "openid-connect",
+      "clientAuthenticatorType": "client-secret",
+      "secret": "ebank-bot-secret-change-me",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true
+    }
+  ],
+  "users": [
+    {
+      "username": "client1",
+      "enabled": true,
+      "email": "client1@ebank.test",
+      "emailVerified": true,
+      "firstName": "Khadija",
+      "lastName": "Client",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "client1",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "CLIENT",
+        "default-roles-ebank"
+      ]
+    },
+    {
+      "username": "client2",
+      "enabled": true,
+      "email": "client2@ebank.test",
+      "emailVerified": true,
+      "firstName": "Loubna",
+      "lastName": "Client",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "client2",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "CLIENT",
+        "default-roles-ebank"
+      ]
+    },
+    {
+      "username": "conseiller1",
+      "enabled": true,
+      "email": "conseiller1@ebank.test",
+      "emailVerified": true,
+      "firstName": "Mohamed",
+      "lastName": "Conseiller",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "conseiller1",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "CONSEILLER",
+        "default-roles-ebank"
+      ]
+    },
+    {
+      "username": "service-account-ebank-bot",
+      "enabled": true,
+      "serviceAccountClientId": "ebank-bot",
+      "realmRoles": [
+        "BOT",
+        "default-roles-ebank"
+      ]
+    }
+  ],
+  "loginTheme": "ebank",
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "fr",
+    "en"
+  ],
+  "defaultLocale": "fr"
+}

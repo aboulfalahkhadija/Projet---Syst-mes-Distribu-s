@@ -8,11 +8,14 @@ spring:
           '[/**]':
             allowed-origins:
               - "http://localhost:4200"
+              - "http://localhost"
             allowed-methods:
               - GET
               - POST
               - PUT
               - DELETE
+              - PATCH
               - OPTIONS
             allowed-headers: "*"
+            exposed-headers: "Location"
             max-age: 3600
