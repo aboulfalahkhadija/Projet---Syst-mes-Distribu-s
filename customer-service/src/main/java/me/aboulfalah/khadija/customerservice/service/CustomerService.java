@@ -36,4 +36,20 @@ public class CustomerService {
         }
         return customerRepository.save(customer);
     }
+
+    @McpTool(description = "Update an existing customer")
+    public Customer updateCustomer(
+            @McpToolParam(description = "The customer id") Long id,
+            @McpToolParam(description = "Updated customer data (name, email)") Customer customer) {
+        Customer existing = findCustomerById(id);
+        existing.setName(customer.getName());
+        existing.setEmail(customer.getEmail());
+        return customerRepository.save(existing);
+    }
+
+    @McpTool(description = "Delete customer by id")
+    public String deleteCustomer(@McpToolParam(description = "The customer id to delete") Long id) {
+        customerRepository.deleteById(id);
+        return "Customer " + id + " deleted successfully";
+    }
 }
