@@ -2,6 +2,9 @@ package me.aboulfalah.khadija.ebankbot.telegram;
 
 import jakarta.annotation.PostConstruct;
 import me.aboulfalah.khadija.ebankbot.agents.EbankAIAgent;
+import me.aboulfalah.khadija.ebankbot.credit.CreditConversationService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.telegram.telegrambots.bots.TelegramLongPollingBot;
@@ -16,6 +19,8 @@ import org.telegram.telegrambots.updatesreceivers.DefaultBotSession;
 @Component
 public class TelegramBot extends TelegramLongPollingBot {
 
+    private static final Logger log = LoggerFactory.getLogger(TelegramBot.class);
+
     @Value("${telegram.token}")
     private String telegramBotToken;
 
@@ -23,9 +28,11 @@ public class TelegramBot extends TelegramLongPollingBot {
     private String botUsername;
 
     private final EbankAIAgent aiAgent;
+    private final CreditConversationService creditConversation;
 
-    public TelegramBot(EbankAIAgent aiAgent) {
+    public TelegramBot(EbankAIAgent aiAgent, CreditConversationService creditConversation) {
         this.aiAgent = aiAgent;
+        this.creditConversation = creditConversation;
     }
 
     @Override
@@ -40,6 +47,10 @@ public class TelegramBot extends TelegramLongPollingBot {
 
     @PostConstruct
     public void registerTelegramBot() {
+        if (telegramBotToken == null || telegramBotToken.isBlank() || telegramBotToken.startsWith("YOUR_")) {
+            log.warn("TELEGRAM_TOKEN non défini : le bot Telegram n'est pas démarré.");
+            return;
+        }
         try {
             TelegramBotsApi telegramBotsApi = new TelegramBotsApi(DefaultBotSession.class);
             telegramBotsApi.registerBot(this);
@@ -68,6 +79,13 @@ public class TelegramBot extends TelegramLongPollingBot {
 
             // Déclenche l'indicateur "en train d'écrire..." sur Telegram
             sendTypingQuestion(chatId);
+
+            // Parcours guidé de demande de crédit (liaison, dépôt avec confirmation, suivi) via MCP
+            var creditReply = creditConversation.handle(chatId, query);
+            if (creditReply.isPresent()) {
+                sendTextMessage(chatId, creditReply.get());
+                return;
+            }
 
             // Appel de l'agent en passant chatId sous forme de conversationId
             String answer = aiAgent.chat(query, String.valueOf(chatId));

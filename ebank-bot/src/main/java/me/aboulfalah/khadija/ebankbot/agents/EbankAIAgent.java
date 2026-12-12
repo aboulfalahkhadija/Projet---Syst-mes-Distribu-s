@@ -65,7 +65,7 @@ public class EbankAIAgent {
                         de l'utilisateur à propos des clients et des comptes bancaires.
                         Répondez toujours en français.""")
                 .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory).build())
-                .defaultToolCallbacks(tools.getToolCallbacks())
+                .defaultToolCallbacks(tools)
                 .build();
     }
 
@@ -139,10 +139,72 @@ public class EbankAIAgent {
                 }
             }
 
-            // 1. Recherche d'un compte par UUID si présent dans la question
+            // 1. Opérations bancaires (Virement, Crédit/Dépôt, Débit/Retrait) ou Recherche d'un compte par UUID
+            List<String> uuids = new ArrayList<>();
             Matcher uuidMatcher = UUID_PATTERN.matcher(query);
-            if (uuidMatcher.find()) {
-                String accountId = uuidMatcher.group();
+            while (uuidMatcher.find()) {
+                uuids.add(uuidMatcher.group());
+            }
+
+            if (uuids.size() >= 2 && (lower.contains("virer") || lower.contains("virement") || lower.contains("transf") || lower.contains("transfer"))) {
+                ToolCallback transferTool = findTool("transfer");
+                if (transferTool != null) {
+                    double amount = extractAmount(query);
+                    String payload = String.format(Locale.US,
+                            "{\"sourceAccountId\":\"%s\",\"destinationAccountId\":\"%s\",\"amount\":%s}",
+                            uuids.get(0), uuids.get(1), amount);
+                    String raw = transferTool.call(payload);
+                    JsonNode res = extractPayloadNode(raw);
+                    if (res != null && res.isObject()) {
+                        DecimalFormat df = new DecimalFormat("#,##0.00", DecimalFormatSymbols.getInstance(Locale.US));
+                        return "Le virement de **" + df.format(amount) + "** a été effectué avec succès :\n\n"
+                                + "- **Compte source** : `" + uuids.get(0) + "` (Nouveau solde : **" + df.format(res.path("source").path("balance").asDouble()) + "**)\n"
+                                + "- **Compte destinataire** : `" + uuids.get(1) + "` (Nouveau solde : **" + df.format(res.path("destination").path("balance").asDouble()) + "**)";
+                    }
+                }
+            }
+
+            if (uuids.size() == 1 && (lower.contains("créditer") || lower.contains("crediter") || lower.contains("dépôt") || lower.contains("depot") || lower.contains("déposer") || lower.contains("deposer") || lower.contains("credit"))) {
+                ToolCallback creditTool = findTool("credit");
+                if (creditTool != null) {
+                    double amount = extractAmount(query);
+                    String payload = String.format(Locale.US, "{\"accountId\":\"%s\",\"amount\":%s}", uuids.get(0), amount);
+                    String raw = creditTool.call(payload);
+                    JsonNode acc = extractPayloadNode(raw);
+                    if (acc != null && acc.isObject()) {
+                        return "Opération de **dépôt (crédit)** effectuée avec succès.\n\n" + formatSingleAccount(acc);
+                    }
+                }
+            }
+
+            if (uuids.size() == 1 && (lower.contains("débiter") || lower.contains("debiter") || lower.contains("retrait") || lower.contains("retirer") || lower.contains("debit"))) {
+                ToolCallback debitTool = findTool("debit");
+                if (debitTool != null) {
+                    double amount = extractAmount(query);
+                    String payload = String.format(Locale.US, "{\"accountId\":\"%s\",\"amount\":%s}", uuids.get(0), amount);
+                    String raw = debitTool.call(payload);
+                    JsonNode acc = extractPayloadNode(raw);
+                    if (acc != null && acc.isObject()) {
+                        return "Opération de **retrait (débit)** effectuée avec succès.\n\n" + formatSingleAccount(acc);
+                    }
+                }
+            }
+
+            if (!uuids.isEmpty() && (lower.contains("opération") || lower.contains("operation") || lower.contains("historique") || lower.contains("relevé") || lower.contains("releve"))) {
+                String accountId = uuids.get(0);
+                ToolCallback opsTool = findTool("getAccountOperations");
+                if (opsTool != null) {
+                    String paramName = detectFirstParamName(opsTool, "accountId");
+                    String raw = opsTool.call("{\"" + paramName + "\":\"" + accountId + "\"}");
+                    JsonNode opsNode = extractPayloadNode(raw);
+                    if (opsNode != null && opsNode.isArray()) {
+                        return formatAccountOperations(accountId, opsNode);
+                    }
+                }
+            }
+
+            if (!uuids.isEmpty()) {
+                String accountId = uuids.get(0);
                 ToolCallback getByIdTool = findTool("getBankAccountById");
                 if (getByIdTool != null) {
                     String paramName = detectFirstParamName(getByIdTool, "id");
@@ -228,6 +290,18 @@ public class EbankAIAgent {
 
     private double extractBalance(String query) {
         Matcher m = BALANCE_PATTERN.matcher(query);
+        if (m.find()) {
+            try {
+                return Double.parseDouble(m.group(1).replace(',', '.'));
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        return 0.0;
+    }
+
+    private double extractAmount(String query) {
+        String withoutUuids = UUID_PATTERN.matcher(query).replaceAll("");
+        Matcher m = Pattern.compile("(\\d+(?:[.,]\\d+)?)").matcher(withoutUuids);
         if (m.find()) {
             try {
                 return Double.parseDouble(m.group(1).replace(',', '.'));
@@ -499,6 +573,27 @@ public class EbankAIAgent {
         if (customer != null && customer.isObject() && !customer.isEmpty()) {
             sb.append(" (").append(customer.path("name").asText(""))
               .append(", ").append(customer.path("email").asText("")).append(")");
+        }
+        return sb.toString();
+    }
+
+    private String formatAccountOperations(String accountId, JsonNode opsNode) {
+        if (opsNode.isEmpty()) {
+            return "Aucune opération enregistrée pour le compte `" + accountId + "`.";
+        }
+        DecimalFormat df = new DecimalFormat("#,##0.00", DecimalFormatSymbols.getInstance(Locale.US));
+        StringBuilder sb = new StringBuilder("Voici l'historique des opérations du compte **")
+                .append(accountId).append("** :\n\n");
+        int idx = 1;
+        for (JsonNode op : opsNode) {
+            String type = op.path("type").asText("");
+            double amount = op.path("amount").asDouble(0.0);
+            String desc = op.path("description").asText("");
+            String date = formatDate(op.path("operationDate"));
+            sb.append(idx++).append(". **[")
+              .append(type).append("]** ")
+              .append(df.format(amount)).append(" MAD — *")
+              .append(desc).append("* (").append(date).append(")\n");
         }
         return sb.toString();
     }
