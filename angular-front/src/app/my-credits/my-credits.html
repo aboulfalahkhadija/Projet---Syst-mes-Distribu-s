@@ -1,0 +1,147 @@
+<section class="hero mb-4 animate-in">
+  <div class="row align-items-center g-4 position-relative" style="z-index: 1">
+    <div class="col-lg-7">
+      <div class="eyebrow text-white-50">Mon espace crédit</div>
+      <h1 class="display-6 fw-bold mt-1 mb-2">Bonjour {{ auth.fullName.split(' ')[0] }} 👋</h1>
+      <p class="hero-sub mb-4">Suivez vos demandes déposées depuis l'application ou depuis Telegram, au même endroit.</p>
+      <div class="d-flex flex-wrap gap-2">
+        <a routerLink="/credit/new" class="btn btn-light btn-lg"><i class="bi bi-plus-circle me-1"></i>Nouvelle demande</a>
+        <button class="btn btn-glass btn-lg" (click)="refresh()"><i class="bi bi-arrow-clockwise me-1"></i>Actualiser</button>
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="hero-stats">
+        <div><span class="hs-label">Demandes</span><span class="hs-value" [countUp]="requests().length"></span></div>
+        <div><span class="hs-label">En attente</span><span class="hs-value" [countUp]="count('EN_ATTENTE')"></span></div>
+        <div class="wide"><span class="hs-label">Montant accordé</span><span class="hs-value"><span [countUp]="totalAccepted()"></span> <small>MAD</small></span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+@if (error()) { <div class="alert alert-danger"><i class="bi bi-exclamation-triangle me-2"></i>{{ error() }}</div> }
+
+<div class="row g-4">
+  <div class="col-xl-8">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <h2 class="h5 fw-bold mb-0">Mes demandes</h2>
+      <div class="segmented" role="tablist" aria-label="Filtrer par statut">
+        @for (f of filters; track f.key) {
+          <button role="tab" [class.active]="filter() === f.key" [attr.aria-selected]="filter() === f.key" (click)="filter.set(f.key)">
+            {{ f.label }}<span class="count">{{ count(f.key) }}</span>
+          </button>
+        }
+      </div>
+    </div>
+
+    @if (loading()) {
+      <div class="d-grid gap-3">
+        @for (i of [1, 2, 3]; track i) { <div class="skeleton" style="height: 150px; border-radius: 18px"></div> }
+      </div>
+    } @else {
+      <div class="d-grid gap-3 stagger">
+        @for (r of filtered(); track r.reference) {
+          <article class="credit-card card-hover status-border-{{ r.status }}">
+            <div class="cc-top">
+              <div class="cc-icon" [class.tg]="r.channel === 'TELEGRAM'">
+                <i class="bi" [class.bi-telegram]="r.channel === 'TELEGRAM'" [class.bi-window]="r.channel !== 'TELEGRAM'"></i>
+              </div>
+              <div class="flex-grow-1 min-w-0">
+                <div class="font-monospace fw-semibold">{{ r.reference }}</div>
+                <div class="small text-muted">Déposée le {{ r.createdAt | date: 'd MMMM y à HH:mm' }} · {{ r.channel === 'TELEGRAM' ? 'Telegram' : 'Application web' }}</div>
+              </div>
+              <span class="status-pill status-{{ r.status }}">{{ labels[r.status] }}</span>
+            </div>
+            <div class="cc-body">
+              <div><span class="cc-label">Montant</span><span class="cc-value tabular">{{ r.amount | number: '1.0-0' }} <small>MAD</small></span></div>
+              <div><span class="cc-label">Durée</span><span class="cc-value">{{ r.durationMonths }} <small>mois</small></span></div>
+              <div class="cc-timeline" aria-label="Avancement">
+                <span class="tl-step done"><i class="bi bi-send-check"></i>Déposée</span>
+                <span class="tl-line" [class.done]="r.status !== 'EN_ATTENTE'"></span>
+                <span class="tl-step" [class.done]="r.status !== 'EN_ATTENTE'" [class.active]="r.status === 'EN_ATTENTE'"><i class="bi bi-search"></i>En étude</span>
+                <span class="tl-line" [class.done]="r.status !== 'EN_ATTENTE'"></span>
+                <span class="tl-step" [class.done]="r.status === 'ACCEPTEE'" [class.refused]="r.status === 'REFUSEE'">
+                  <i class="bi" [class.bi-x-circle]="r.status === 'REFUSEE'" [class.bi-flag]="r.status !== 'REFUSEE'"></i>Décision
+                </span>
+              </div>
+            </div>
+            @if (r.decisionReason) {
+              <div class="cc-reason"><i class="bi bi-chat-quote me-2"></i><span><strong>Motif du conseiller :</strong> {{ r.decisionReason }}</span>
+                <span class="ms-auto small text-muted text-nowrap">{{ r.decidedAt | date: 'd MMM, HH:mm' }}</span></div>
+            }
+          </article>
+        } @empty {
+          <div class="panel empty-state">
+            <div class="empty-icon"><i class="bi bi-folder2-open"></i></div>
+            <h3 class="h6 text-body">Aucune demande {{ filter() === 'ALL' ? '' : 'dans cette catégorie' }}</h3>
+            <p class="small">Simulez votre crédit et déposez votre première demande.</p>
+            <a routerLink="/credit/new" class="btn btn-primary btn-sm">Demander un crédit</a>
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  <div class="col-xl-4">
+    <!-- Telegram -->
+    <section class="tg-card mb-4 animate-in">
+      <div class="tg-head">
+        <span class="tg-logo"><i class="bi bi-telegram"></i></span>
+        <div>
+          <h2 class="h6 fw-bold mb-0">Chatbot Telegram</h2>
+          <div class="small opacity-75">Dépôt et suivi via MCP</div>
+        </div>
+        @if (link()?.linked) { <span class="badge bg-success-subtle text-success-emphasis ms-auto"><i class="bi bi-link-45deg"></i> Associé</span> }
+      </div>
+      @if (link()?.linked) {
+        <p class="small mb-3 opacity-75">Associé depuis le {{ link()?.linkedAt | date: 'd MMM y, HH:mm' }}.</p>
+        <div class="tg-commands">
+          <code>/credit</code><span>déposer une demande</span>
+          <code>/mesdemandes</code><span>suivre vos statuts</span>
+        </div>
+        <button class="btn btn-sm btn-outline-danger mt-3" (click)="unlink()"><i class="bi bi-link-45deg me-1"></i>Dissocier</button>
+      } @else {
+        <ol class="tg-steps">
+          <li>Générez un code à usage unique</li>
+          <li>Envoyez-le au bot eBankBot</li>
+          <li>Déposez vos demandes avec <code>/credit</code></li>
+        </ol>
+        @if (linkCode(); as c) {
+          <button class="tg-code" (click)="copyCode()" title="Copier la commande">
+            <span class="small opacity-75 d-block">Envoyez au bot</span>
+            <span class="font-monospace">/lier {{ c.code }}</span>
+            <span class="tg-timer"><i class="bi bi-clock me-1"></i>{{ codeRemaining() }}</span>
+          </button>
+        } @else {
+          <button class="btn btn-light w-100" (click)="generateCode()"><i class="bi bi-qr-code me-1"></i>Générer un code de liaison</button>
+        }
+      }
+    </section>
+
+    <!-- Notifications -->
+    <section class="panel animate-in" style="animation-delay: .1s">
+      <div class="panel-header">
+        <h2 class="text-nowrap"><i class="bi bi-bell me-2"></i>Notifications @if (unread() > 0) { <span class="badge bg-danger ms-1">{{ unread() }}</span> }</h2>
+        @if (unread() > 0) { <button class="btn btn-sm btn-ghost text-nowrap" (click)="markAllRead()" title="Tout marquer comme lu"><i class="bi bi-check2-all me-1"></i>Tout lire</button> }
+      </div>
+      <div class="notif-list">
+        @if (notificationsError()) { <div class="p-3 small text-danger">{{ notificationsError() }}</div> }
+        @for (n of notifications(); track n.id) {
+          <button class="notif" [class.unread]="!n.readAt" (click)="markRead(n)">
+            <span class="notif-icon" [class.ok]="n.decision === 'ACCEPTEE'" [class.ko]="n.decision === 'REFUSEE'">
+              <i class="bi" [class.bi-check-lg]="n.decision === 'ACCEPTEE'" [class.bi-x-lg]="n.decision === 'REFUSEE'"></i>
+            </span>
+            <span class="flex-grow-1 text-start">
+              <span class="d-block fw-semibold">{{ n.title }}</span>
+              <span class="d-block small text-muted">{{ n.message }}</span>
+              <span class="d-block small text-muted mt-1"><i class="bi bi-clock me-1"></i>{{ n.createdAt | date: 'd MMM, HH:mm' }}</span>
+            </span>
+            @if (!n.readAt) { <span class="notif-dot" aria-label="Non lue"></span> }
+          </button>
+        } @empty {
+          <div class="empty-state py-4"><div class="empty-icon"><i class="bi bi-bell-slash"></i></div><div class="small">Aucune notification pour le moment.</div></div>
+        }
+      </div>
+    </section>
+  </div>
+</div>

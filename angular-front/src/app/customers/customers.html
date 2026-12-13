@@ -1,0 +1,231 @@
+<div class="container-fluid p-4">
+  <div class="row g-4">
+    <!-- Formulaire d'ajout de client -->
+    <div class="col-lg-4">
+      <div class="card shadow-sm border-0">
+        <div class="card-header bg-primary text-white fw-semibold">
+          <i class="bi bi-person-plus-fill me-2"></i>Nouveau Client
+        </div>
+        <div class="card-body">
+          <div class="mb-3">
+            <label for="custName" class="form-label fw-medium">Nom complet</label>
+            <input
+              id="custName"
+              name="custName"
+              [(ngModel)]="newCustomerName"
+              type="text"
+              class="form-control"
+              placeholder="Ex: Youssef Alami"
+            >
+          </div>
+          <div class="mb-3">
+            <label for="custEmail" class="form-label fw-medium">Adresse Email</label>
+            <input
+              id="custEmail"
+              name="custEmail"
+              [(ngModel)]="newCustomerEmail"
+              (keyup.enter)="addCustomer()"
+              type="email"
+              class="form-control"
+              placeholder="Ex: youssef@gmail.com"
+            >
+          </div>
+          <button
+            (click)="addCustomer()"
+            [disabled]="!newCustomerName.trim() || !newCustomerEmail.trim()"
+            class="btn btn-primary w-100"
+          >
+            <i class="bi bi-check2-circle me-1"></i>Enregistrer le client
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Liste et recherche des clients -->
+    <div class="col-lg-8">
+      <div class="card shadow-sm border-0">
+        <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+          <span class="fw-semibold">
+            <i class="bi bi-people-fill me-2"></i>Liste des Clients ({{ filteredCustomers().length }})
+          </span>
+          @if (loadService.isLoading()) {
+            <div class="spinner-border spinner-border-sm text-light" role="status">
+              <span class="visually-hidden">Loading...</span>
+            </div>
+          }
+        </div>
+        <div class="card-body">
+          @if (successMessage()) {
+            <div class="alert alert-success py-2">{{ successMessage() }}</div>
+          }
+          @if (errorMessage()) {
+            <div class="alert alert-danger py-2">{{ errorMessage() }}</div>
+          }
+
+          <div class="input-group mb-3">
+            <span class="input-group-text bg-body-tertiary"><i class="bi bi-search"></i></span>
+            <input
+              id="searchCustomer"
+              name="searchCustomer"
+              [ngModel]="searchTerm()"
+              (ngModelChange)="searchTerm.set($event)"
+              type="text"
+              class="form-control"
+              placeholder="Rechercher par nom, email ou ID..."
+            >
+            <button (click)="loadCustomers()" class="btn btn-outline-secondary" title="Rafraîchir">
+              <i class="bi bi-arrow-clockwise"></i>
+            </button>
+            <button (click)="exportCsv()" class="btn btn-outline-success" title="Exporter en CSV">
+              <i class="bi bi-filetype-csv me-1"></i>CSV
+            </button>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="bg-body-secondary">
+                <tr>
+                  <th>ID</th>
+                  <th>Nom</th>
+                  <th>Email</th>
+                  <th>Comptes</th>
+                  <th>Patrimoine Total</th>
+                  <th class="text-end">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (c of filteredCustomers(); track c.id) {
+                  <tr>
+                    <td><span class="badge bg-secondary">#{{ c.id }}</span></td>
+                    <td class="fw-semibold">{{ c.name }}</td>
+                    <td>
+                      <a [href]="'mailto:' + c.email" class="text-decoration-none">
+                        <i class="bi bi-envelope me-1"></i>{{ c.email }}
+                      </a>
+                    </td>
+                    <td>
+                      <span class="badge bg-info text-dark">
+                        {{ getAccountCount(c.id) }} compte(s)
+                      </span>
+                    </td>
+                    <td class="fw-bold text-success">
+                      {{ getTotalBalance(c.id) | number:'1.2-2' }} MAD
+                    </td>
+                    <td class="text-end">
+                      <div class="btn-group btn-group-sm">
+                        <a
+                          routerLink="/accounts"
+                          [queryParams]="{ customerId: c.id }"
+                          class="btn btn-outline-primary"
+                          title="Voir les comptes de ce client"
+                        >
+                          <i class="bi bi-wallet2 me-1"></i>Comptes
+                        </a>
+                        <button
+                          (click)="startEdit(c)"
+                          class="btn btn-outline-warning"
+                          title="Modifier ce client"
+                        >
+                          <i class="bi bi-pencil"></i>
+                        </button>
+                        <button
+                          (click)="deleteCustomer(c)"
+                          class="btn btn-outline-danger"
+                          title="Supprimer ce client"
+                        >
+                          <i class="bi bi-trash"></i>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="6" class="text-center text-muted py-4">
+                      Aucun client trouvé.
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fenêtre Modale centrée : Modification du Client -->
+  @if (editingCustomerId() !== null) {
+    <div
+      class="modal fade show d-block"
+      tabindex="-1"
+      role="dialog"
+      style="background-color: rgba(0, 0, 0, 0.55); z-index: 1055;"
+      (click)="cancelEdit()"
+    >
+      <div
+        class="modal-dialog modal-dialog-centered"
+        role="document"
+        (click)="$event.stopPropagation()"
+      >
+        <div class="modal-content border-0 shadow-lg">
+          <div class="modal-header bg-primary text-white">
+            <h5 class="modal-title fw-bold">
+              <i class="bi bi-pencil-square me-2"></i>Modifier le Client #{{ editingCustomerId() }}
+            </h5>
+            <button
+              type="button"
+              class="btn-close btn-close-white"
+              aria-label="Close"
+              (click)="cancelEdit()"
+            ></button>
+          </div>
+
+          <div class="modal-body">
+            <div class="mb-3">
+              <label for="editCustName" class="form-label fw-medium">Nom complet</label>
+              <input
+                id="editCustName"
+                name="editCustName"
+                [(ngModel)]="editCustomerName"
+                (keyup.enter)="submitEditCustomer()"
+                type="text"
+                class="form-control"
+                placeholder="Nom du client"
+              >
+            </div>
+            <div class="mb-2">
+              <label for="editCustEmail" class="form-label fw-medium">Adresse Email</label>
+              <input
+                id="editCustEmail"
+                name="editCustEmail"
+                [(ngModel)]="editCustomerEmail"
+                (keyup.enter)="submitEditCustomer()"
+                type="email"
+                class="form-control"
+                placeholder="Email du client"
+              >
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button
+              type="button"
+              class="btn btn-outline-secondary"
+              (click)="cancelEdit()"
+            >
+              Annuler
+            </button>
+            <button
+              type="button"
+              class="btn btn-primary fw-semibold"
+              [disabled]="!editCustomerName.trim() || !editCustomerEmail.trim()"
+              (click)="submitEditCustomer()"
+            >
+              <i class="bi bi-check2-circle me-1"></i>Enregistrer les modifications
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+</div>

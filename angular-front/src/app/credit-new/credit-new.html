@@ -1,0 +1,151 @@
+<div class="page-header">
+  <div>
+    <div class="eyebrow">Mon crédit</div>
+    <h1>Demander un crédit</h1>
+    <p>Simulez votre financement puis déposez votre demande en quelques secondes.</p>
+  </div>
+  <a routerLink="/credit/mine" class="btn btn-outline-secondary"><i class="bi bi-folder2-open me-1"></i>Mes demandes</a>
+</div>
+
+<!-- Étapes -->
+<ol class="stepper" aria-label="Étapes du dépôt">
+  @for (s of steps; track s.n) {
+    <li [class.done]="step() > s.n" [class.current]="step() === s.n" [attr.aria-current]="step() === s.n ? 'step' : null">
+      <span class="stepper-dot">@if (step() > s.n) { <i class="bi bi-check-lg"></i> } @else { {{ s.n }} }</span>
+      <span class="stepper-label">{{ s.label }}</span>
+    </li>
+  }
+</ol>
+
+@if (error()) { <div class="alert alert-danger animate-in"><i class="bi bi-exclamation-triangle me-2"></i>{{ error() }}</div> }
+
+@switch (step()) {
+  @case (1) {
+    <div class="row g-4 animate-in">
+      <div class="col-lg-7">
+        <section class="panel panel-body h-100">
+          <!-- Montant -->
+          <div class="field-block">
+            <div class="d-flex justify-content-between align-items-end mb-2">
+              <label for="amount" class="form-label mb-0">Montant souhaité</label>
+              <div class="input-group input-group-sm amount-input">
+                <input id="amount" type="number" class="form-control text-end fw-bold" [ngModel]="amount()" (ngModelChange)="setAmount($event)"
+                       [min]="minAmount" [max]="maxAmount" step="500" aria-describedby="amountHelp">
+                <span class="input-group-text">MAD</span>
+              </div>
+            </div>
+            <div class="big-value tabular">{{ amount() | number: '1.0-0' }} <span>MAD</span></div>
+            <input type="range" class="form-range eb-range" min="0" max="1000" [(ngModel)]="sliderValue"
+                   [style.--fill.%]="amountPct()" aria-label="Montant (curseur)">
+            <div class="d-flex justify-content-between small text-muted" id="amountHelp">
+              <span>{{ minAmount | number }} MAD</span><span>{{ maxAmount | number }} MAD</span>
+            </div>
+            <div class="d-flex flex-wrap gap-2 mt-3">
+              @for (p of amountPresets; track p) {
+                <button type="button" class="chip-btn" [class.active]="amount() === p" (click)="amount.set(p)">{{ p | number }} MAD</button>
+              }
+            </div>
+          </div>
+
+          <!-- Durée -->
+          <div class="field-block">
+            <div class="d-flex justify-content-between align-items-end mb-2">
+              <label for="duration" class="form-label mb-0">Durée de remboursement</label>
+              <div class="input-group input-group-sm amount-input">
+                <input id="duration" type="number" class="form-control text-end fw-bold" [ngModel]="durationMonths()" (ngModelChange)="setDuration($event)"
+                       [min]="minMonths" [max]="maxMonths" step="1">
+                <span class="input-group-text">mois</span>
+              </div>
+            </div>
+            <div class="big-value tabular">{{ durationMonths() }} <span>mois · {{ durationLabel() }}</span></div>
+            <input type="range" class="form-range eb-range" [min]="minMonths" [max]="maxMonths" step="6" [ngModel]="durationMonths()" (ngModelChange)="setDuration($event)"
+                   [style.--fill.%]="((durationMonths() - minMonths) / (maxMonths - minMonths)) * 100" aria-label="Durée (curseur)">
+            <div class="d-flex justify-content-between small text-muted"><span>{{ minMonths }} mois</span><span>{{ maxMonths }} mois</span></div>
+            <div class="d-flex flex-wrap gap-2 mt-3">
+              @for (p of durationPresets; track p) {
+                <button type="button" class="chip-btn" [class.active]="durationMonths() === p" (click)="durationMonths.set(p)">{{ p < 24 ? p + ' mois' : p / 12 + ' ans' }}</button>
+              }
+            </div>
+          </div>
+
+          @if (!formValid()) {
+            <div class="alert alert-info small mb-0"><i class="bi bi-info-circle me-1"></i>Montant entre {{ minAmount | number }} et {{ maxAmount | number }} MAD, durée entre {{ minMonths }} et {{ maxMonths }} mois.</div>
+          }
+        </section>
+      </div>
+
+      <div class="col-lg-5">
+        <section class="sim-card h-100">
+          <div class="sim-glow"></div>
+          <div class="eyebrow text-white-50">Votre simulation</div>
+          <div class="sim-label mt-3">Mensualité estimée</div>
+          <div class="sim-monthly tabular"><span [countUp]="monthly()" [duration]="500"></span> <small>MAD / mois</small></div>
+
+          <div class="sim-bar mt-4" aria-hidden="true">
+            <span class="sim-bar-principal" [style.width.%]="principalShare()"></span>
+          </div>
+          <div class="sim-rows">
+            <div><span class="dot dot-principal"></span>Capital emprunté<strong class="tabular">{{ amount() | number: '1.0-0' }} MAD</strong></div>
+            <div><span class="dot dot-interest"></span>Intérêts estimés<strong class="tabular">{{ interest() | number: '1.0-0' }} MAD</strong></div>
+            <div class="sim-total">Coût total<strong class="tabular">{{ totalCost() | number: '1.0-0' }} MAD</strong></div>
+          </div>
+          <p class="sim-note"><i class="bi bi-info-circle me-1"></i>Simulation indicative à {{ ratePct | number: '1.1-1' }} % / an. Le taux définitif est fixé par votre conseiller.</p>
+          <button class="btn btn-light btn-lg w-100 mt-auto" [disabled]="!formValid()" (click)="review()">
+            Continuer <i class="bi bi-arrow-right ms-1"></i>
+          </button>
+        </section>
+      </div>
+    </div>
+  }
+
+  @case (2) {
+    <section class="panel confirm-card mx-auto animate-in">
+      <div class="confirm-head">
+        <div class="confirm-icon"><i class="bi bi-shield-check"></i></div>
+        <div>
+          <h2 class="h4 mb-1">Confirmez votre demande</h2>
+          <p class="text-muted mb-0">Vérifiez les informations avant le dépôt. Aucune demande n'est créée sans votre confirmation.</p>
+        </div>
+      </div>
+      <dl class="confirm-grid">
+        <div><dt>Montant</dt><dd class="tabular">{{ amount() | number: '1.0-0' }} MAD</dd></div>
+        <div><dt>Durée</dt><dd>{{ durationMonths() }} mois <span class="text-muted fs-6">({{ durationLabel() }})</span></dd></div>
+        <div><dt>Mensualité estimée</dt><dd class="tabular">{{ monthly() | number: '1.0-0' }} MAD</dd></div>
+        <div><dt>Canal</dt><dd><span class="chip chip-web"><i class="bi bi-window"></i>Application web</span></dd></div>
+      </dl>
+      <div class="d-flex flex-column flex-sm-row gap-2">
+        <button class="btn btn-outline-secondary btn-lg flex-fill" (click)="back()" [disabled]="submitting()"><i class="bi bi-pencil me-1"></i>Modifier</button>
+        <button class="btn btn-primary btn-lg flex-fill" (click)="confirm()" [disabled]="submitting()">
+          @if (submitting()) { <span class="spinner-border spinner-border-sm me-2"></span>Envoi en cours… }
+          @else { <i class="bi bi-check2-circle me-1"></i>Je confirme le dépôt }
+        </button>
+      </div>
+    </section>
+  }
+
+  @case (3) {
+    <section class="panel success-card mx-auto">
+      <div class="success-burst" aria-hidden="true">
+        @for (i of [1,2,3,4,5,6,7,8,9,10,11,12]; track i) { <span [style.--i]="i"></span> }
+      </div>
+      <div class="success-check">
+        <svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24" /><path d="M15 27l7 7 15-15" /></svg>
+      </div>
+      <h2 class="h3 mt-3 mb-1">Demande enregistrée !</h2>
+      <p class="text-muted">Un conseiller va l'étudier. Vous serez notifié dès sa décision.</p>
+      <button class="ref-box" (click)="copyReference()" title="Copier la référence">
+        <span class="small text-muted d-block">Référence de votre demande</span>
+        <span class="font-monospace ref">{{ created()?.reference }}</span>
+        <i class="bi bi-copy"></i>
+      </button>
+      <div class="d-flex justify-content-center gap-2 mt-3">
+        <span class="status-pill status-EN_ATTENTE">En attente</span>
+        <span class="chip chip-web"><i class="bi bi-window"></i>Application web</span>
+      </div>
+      <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
+        <a routerLink="/credit/mine" class="btn btn-primary"><i class="bi bi-folder2-open me-1"></i>Suivre mes demandes</a>
+        <button class="btn btn-outline-secondary" (click)="reset()">Nouvelle simulation</button>
+      </div>
+    </section>
+  }
+}
