@@ -1,0 +1,151 @@
+<div class="page-header">
+  <div>
+    <div class="eyebrow">Espace conseiller</div>
+    <h1>Tableau de bord des crédits</h1>
+    <p>Activité des deux canaux de dépôt — application web et chatbot Telegram.</p>
+  </div>
+  <div class="d-flex flex-wrap align-items-center gap-2">
+    <div class="segmented" role="tablist" aria-label="Période de dépôt">
+      @for (p of presets; track p.key) {
+        <button role="tab" [class.active]="preset() === p.key" [attr.aria-selected]="preset() === p.key" (click)="applyPreset(p.key)">{{ p.label }}</button>
+      }
+    </div>
+  </div>
+</div>
+
+@if (preset() === 'custom') {
+  <div class="panel panel-body d-flex flex-wrap align-items-end gap-3 mb-4 animate-in">
+    <div><label for="dfrom" class="form-label">Déposées du</label><input id="dfrom" type="date" class="form-control" [(ngModel)]="from"></div>
+    <div><label for="dto" class="form-label">au</label><input id="dto" type="date" class="form-control" [(ngModel)]="to"></div>
+    <button class="btn btn-primary" (click)="load()"><i class="bi bi-funnel me-1"></i>Appliquer</button>
+  </div>
+}
+
+@if (error()) { <div class="alert alert-danger"><i class="bi bi-exclamation-triangle me-2"></i>{{ error() }}</div> }
+
+<!-- KPIs -->
+<div class="row g-3 mb-4 stagger">
+  <div class="col-sm-6 col-xl-3">
+    <div class="kpi h-100">
+      <div class="d-flex justify-content-between align-items-start mb-3">
+        <span class="kpi-label">En attente</span><span class="kpi-icon tone-warning"><i class="bi bi-hourglass-split"></i></span>
+      </div>
+      @if (loading()) { <div class="skeleton" style="height: 38px; width: 60%"></div> }
+      @else { <div class="kpi-value" [countUp]="stats()?.pending"></div> }
+      <div class="kpi-sub mt-1">à traiter par un conseiller</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="kpi h-100">
+      <div class="d-flex justify-content-between align-items-start mb-3">
+        <span class="kpi-label">Acceptées</span><span class="kpi-icon tone-success"><i class="bi bi-check-circle"></i></span>
+      </div>
+      @if (loading()) { <div class="skeleton" style="height: 38px; width: 60%"></div> }
+      @else { <div class="kpi-value" [countUp]="stats()?.accepted"></div> }
+      <div class="kpi-sub mt-1">
+        @if (acceptanceRate() !== null) { taux d'acceptation <strong>{{ acceptanceRate() }} %</strong> } @else { aucune décision }
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="kpi h-100">
+      <div class="d-flex justify-content-between align-items-start mb-3">
+        <span class="kpi-label">Refusées</span><span class="kpi-icon tone-danger"><i class="bi bi-x-circle"></i></span>
+      </div>
+      @if (loading()) { <div class="skeleton" style="height: 38px; width: 60%"></div> }
+      @else { <div class="kpi-value" [countUp]="stats()?.refused"></div> }
+      <div class="kpi-sub mt-1">sur {{ stats()?.total ?? 0 }} demande(s) déposée(s)</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="kpi h-100 kpi-hero">
+      <div class="d-flex justify-content-between align-items-start mb-3">
+        <span class="kpi-label">Délai moyen de décision</span><span class="kpi-icon"><i class="bi bi-stopwatch"></i></span>
+      </div>
+      @if (loading()) { <div class="skeleton" style="height: 38px; width: 60%"></div> }
+      @else { <div class="kpi-value">{{ averageDelay().value }} <small class="fs-6 fw-semibold opacity-75">{{ averageDelay().unit }}</small></div> }
+      <div class="kpi-sub mt-1">entre dépôt et décision (demandes traitées)</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-xl-8">
+    <section class="panel h-100 animate-in">
+      <div class="panel-header">
+        <div>
+          <h2>Demandes déposées par jour et par canal</h2>
+          <div class="small text-muted">{{ stats()?.fromAngular ?? 0 }} via l'application web · {{ stats()?.fromTelegram ?? 0 }} via Telegram</div>
+        </div>
+      </div>
+      <div class="panel-body">
+        @if (loading()) { <div class="skeleton" style="height: 260px"></div> }
+        @else { <eb-stacked-bars [data]="daily()" [series]="series" ariaLabel="Nombre de demandes déposées par jour, empilé par canal" /> }
+      </div>
+    </section>
+  </div>
+  <div class="col-xl-4">
+    <section class="panel h-100 animate-in" style="animation-delay: .1s">
+      <div class="panel-header"><h2>Répartition par statut</h2></div>
+      <div class="panel-body">
+        @if (loading()) { <div class="skeleton mx-auto" style="height: 190px; width: 190px; border-radius: 50%"></div> }
+        @else { <eb-donut-chart [segments]="segments()" centerLabel="demandes sur la période" ariaLabel="Répartition des demandes par statut" /> }
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-xl-8">
+    <section class="panel animate-in" style="animation-delay: .15s">
+      <div class="panel-header">
+        <h2>Dernières demandes</h2>
+        <a routerLink="/advisor/requests" class="btn btn-sm btn-outline-primary">Tout voir <i class="bi bi-arrow-right ms-1"></i></a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead><tr><th>Référence</th><th>Client</th><th class="text-end">Montant</th><th>Canal</th><th>Statut</th></tr></thead>
+          <tbody>
+            @for (r of recent(); track r.reference) {
+              <tr>
+                <td class="font-monospace small">{{ r.reference }}</td>
+                <td><div class="d-flex align-items-center gap-2"><span class="avatar avatar-sm">{{ r.customerUsername.slice(0, 2).toUpperCase() }}</span>{{ r.customerUsername }}</div></td>
+                <td class="text-end tabular fw-semibold">{{ r.amount | number: '1.0-0' : 'fr-FR' }} MAD</td>
+                <td>
+                  @if (r.channel === 'TELEGRAM') { <span class="chip chip-telegram"><i class="bi bi-telegram"></i>Telegram</span> }
+                  @else { <span class="chip chip-web"><i class="bi bi-window"></i>Web</span> }
+                </td>
+                <td><span class="status-pill status-{{ r.status }}">{{ labels[r.status] }}</span></td>
+              </tr>
+            } @empty {
+              <tr><td colspan="5"><div class="empty-state"><div class="empty-icon"><i class="bi bi-inbox"></i></div>Aucune demande sur cette période.</div></td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+  <div class="col-xl-4">
+    <section class="panel h-100 animate-in" style="animation-delay: .2s">
+      <div class="panel-header"><h2>Volume demandé</h2></div>
+      <div class="panel-body">
+        <div class="kpi-value text-gradient"><span [countUp]="totalAmount()"></span> <small class="fs-6">MAD</small></div>
+        <div class="kpi-sub mb-4">montant cumulé des demandes de la période</div>
+        <div class="channel-split">
+          @for (s of series; track s.key) {
+            @let count = s.key === 'ANGULAR' ? (stats()?.fromAngular ?? 0) : (stats()?.fromTelegram ?? 0);
+            <div class="mb-3">
+              <div class="d-flex justify-content-between small mb-1">
+                <span class="d-flex align-items-center gap-2"><span class="legend-swatch" [style.background]="s.color"></span>{{ s.label }}</span>
+                <strong class="tabular">{{ count }}</strong>
+              </div>
+              <div class="progress" style="height: 8px" role="progressbar" [attr.aria-label]="s.label" [attr.aria-valuenow]="count" aria-valuemin="0" [attr.aria-valuemax]="stats()?.total ?? 0">
+                <div class="progress-bar" [style.width.%]="stats()?.total ? (count / stats()!.total) * 100 : 0" [style.background]="s.color"></div>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    </section>
+  </div>
+</div>

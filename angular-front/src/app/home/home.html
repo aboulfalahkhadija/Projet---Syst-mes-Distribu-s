@@ -1,0 +1,148 @@
+<!-- Bandeau d'accueil -->
+<section class="hero mb-4 animate-in">
+  <div class="row g-4 align-items-center position-relative" style="z-index: 1">
+    <div class="col-lg-7">
+      <div class="eyebrow text-white-50">{{ today | date: 'EEEE d MMMM y' }}</div>
+      <h1 class="display-6 fw-bold mt-1 mb-2">{{ greeting }}, {{ auth.fullName.split(' ')[0] }}</h1>
+      <p class="hero-sub mb-4">Votre banque digitale : microservices Spring Cloud, assistant IA MCP, crédit sécurisé par Keycloak et événements Kafka.</p>
+      <div class="d-flex flex-wrap gap-2">
+        @if (auth.isClient) {
+          <a routerLink="/credit/new" class="btn btn-light btn-lg"><i class="bi bi-cash-coin me-1"></i>Simuler un crédit</a>
+        }
+        @if (auth.isAdvisor) {
+          <a routerLink="/advisor/requests" class="btn btn-light btn-lg"><i class="bi bi-inboxes me-1"></i>Demandes à traiter</a>
+        }
+        <a routerLink="/bot" class="btn btn-glass btn-lg"><i class="bi bi-stars me-1"></i>Assistant IA</a>
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="status-board">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="fw-semibold">État des microservices</span>
+          <button class="btn btn-sm btn-glass" (click)="refreshStats()" aria-label="Actualiser l'état des services"><i class="bi bi-arrow-clockwise"></i></button>
+        </div>
+        @for (svc of [
+          { name: 'API Gateway', up: gatewayUp(), icon: 'bi-hdd-network' },
+          { name: 'customer-service', up: customerServiceUp(), icon: 'bi-people' },
+          { name: 'ebank-service', up: ebankServiceUp(), icon: 'bi-bank' },
+          { name: 'ebank-bot (MCP)', up: ebankBotUp(), icon: 'bi-robot' }
+        ]; track svc.name) {
+          <div class="svc">
+            <i class="bi {{ svc.icon }}"></i><span class="flex-grow-1">{{ svc.name }}</span>
+            <span class="svc-state" [class.up]="svc.up"><span class="svc-dot"></span>{{ svc.up ? 'Opérationnel' : 'Indisponible' }}</span>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- KPIs -->
+<div class="row g-3 mb-4 stagger">
+  <div class="col-sm-6 col-xl-3">
+    <div class="kpi kpi-hero h-100">
+      <div class="d-flex justify-content-between align-items-start mb-3"><span class="kpi-label">Total des avoirs</span><span class="kpi-icon"><i class="bi bi-cash-stack"></i></span></div>
+      @if (!loaded()) { <div class="skeleton" style="height: 38px; width: 70%; opacity: .4"></div> }
+      @else { <div class="kpi-value"><span [countUp]="totalBalance()"></span> <small class="fs-6 opacity-75">MAD</small></div> }
+      <div class="kpi-sub mt-1">tous comptes confondus</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="kpi h-100">
+      <div class="d-flex justify-content-between align-items-start mb-3"><span class="kpi-label">Comptes actifs</span><span class="kpi-icon tone-primary"><i class="bi bi-wallet2"></i></span></div>
+      <div class="kpi-value" [countUp]="accounts().length"></div>
+      <div class="kpi-sub mt-1">{{ currentAccountsCount() }} courants · {{ savingAccountsCount() }} épargne</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="kpi h-100">
+      <div class="d-flex justify-content-between align-items-start mb-3"><span class="kpi-label">Clients</span><span class="kpi-icon tone-info"><i class="bi bi-people"></i></span></div>
+      <div class="kpi-value" [countUp]="customers().length"></div>
+      <div class="kpi-sub mt-1">enregistrés dans customer-service</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="kpi h-100">
+      <div class="d-flex justify-content-between align-items-start mb-3"><span class="kpi-label">Services en ligne</span><span class="kpi-icon tone-success"><i class="bi bi-activity"></i></span></div>
+      <div class="kpi-value">{{ servicesUp() }}<small class="fs-5 text-muted"> / 4</small></div>
+      <div class="progress mt-2" style="height: 6px"><div class="progress-bar" [style.width.%]="servicesUp() * 25" style="background: var(--status-good)"></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-xl-8 d-grid gap-4">
+    <section class="panel animate-in">
+      <div class="panel-header">
+        <h2><i class="bi bi-trophy me-2 text-warning"></i>Top 5 des comptes par solde</h2>
+        <a routerLink="/accounts" class="btn btn-sm btn-outline-primary">Tous les comptes <i class="bi bi-arrow-right ms-1"></i></a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead><tr><th>Compte</th><th>Titulaire</th><th>Type</th><th class="text-end">Solde</th></tr></thead>
+          <tbody>
+            @for (acc of topAccounts(); track acc.id; let i = $index) {
+              <tr>
+                <td><span class="rank">{{ i + 1 }}</span><code class="small">{{ acc.id?.substring(0, 8) }}…</code></td>
+                <td><div class="d-flex align-items-center gap-2"><span class="avatar avatar-sm">{{ (acc.customer?.name || 'C').slice(0, 2).toUpperCase() }}</span><span class="fw-semibold">{{ acc.customer?.name || ('Client #' + acc.customerId) }}</span></div></td>
+                <td>
+                  @if (acc.type === 'SAVING-ACCOUNT') { <span class="chip"><i class="bi bi-piggy-bank"></i>Épargne</span> }
+                  @else { <span class="chip chip-web"><i class="bi bi-credit-card"></i>Courant</span> }
+                </td>
+                <td class="text-end fw-bold tabular">{{ acc.balance | number: '1.2-2' }} MAD</td>
+              </tr>
+            } @empty {
+              @if (!loaded()) {
+                @for (i of [1, 2, 3]; track i) { <tr><td colspan="4"><div class="skeleton" style="height: 22px"></div></td></tr> }
+              } @else {
+                <tr><td colspan="4"><div class="empty-state"><div class="empty-icon"><i class="bi bi-wallet2"></i></div>Aucun compte disponible (ebank-service démarré ?).</div></td></tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel animate-in" style="animation-delay: .1s">
+      <div class="panel-header"><h2><i class="bi bi-person-lines-fill me-2 text-success"></i>Répartition du patrimoine par client</h2></div>
+      <div class="panel-body">
+        @for (cw of customerWealthList(); track cw.customerId) {
+          <div class="wealth">
+            <span class="avatar avatar-sm">{{ cw.name.slice(0, 2).toUpperCase() }}</span>
+            <div class="flex-grow-1">
+              <div class="d-flex justify-content-between align-items-baseline mb-1">
+                <span class="fw-semibold">{{ cw.name }} <span class="small text-muted fw-normal">· {{ cw.accountCount }} compte(s)</span></span>
+                <span class="tabular fw-semibold">{{ cw.totalBalance | number: '1.0-0' }} MAD <span class="text-muted small">{{ cw.percentage }} %</span></span>
+              </div>
+              <div class="progress" style="height: 8px"><div class="progress-bar" [style.width.%]="cw.percentage" style="background: var(--eb-grad)"></div></div>
+            </div>
+          </div>
+        } @empty {
+          <div class="text-center text-muted py-3">Aucune donnée client disponible.</div>
+        }
+      </div>
+    </section>
+  </div>
+
+  <div class="col-xl-4 d-grid gap-4 align-content-start">
+    <section class="panel animate-in" style="animation-delay: .15s">
+      <div class="panel-header"><h2><i class="bi bi-pie-chart me-2 text-primary"></i>Comptes par type</h2></div>
+      <div class="panel-body"><eb-donut-chart [segments]="typeSegments()" centerLabel="comptes" ariaLabel="Répartition des comptes par type" /></div>
+    </section>
+
+    <section class="panel animate-in" style="animation-delay: .2s">
+      <div class="panel-header"><h2><i class="bi bi-lightning-charge me-2 text-warning"></i>Accès rapides</h2></div>
+      <div class="panel-body d-grid gap-2">
+        <a routerLink="/customers" class="quick"><span class="kpi-icon tone-info"><i class="bi bi-people"></i></span><span><strong>Clients</strong><small>Ajouter, modifier</small></span><i class="bi bi-chevron-right ms-auto"></i></a>
+        <a routerLink="/accounts" class="quick"><span class="kpi-icon tone-primary"><i class="bi bi-arrow-left-right"></i></span><span><strong>Opérations</strong><small>Dépôt, retrait, virement</small></span><i class="bi bi-chevron-right ms-auto"></i></a>
+        <a routerLink="/bot" class="quick"><span class="kpi-icon tone-success"><i class="bi bi-stars"></i></span><span><strong>Assistant IA</strong><small>Questions en langage naturel (MCP)</small></span><i class="bi bi-chevron-right ms-auto"></i></a>
+        @if (auth.isClient) {
+          <a routerLink="/credit/mine" class="quick"><span class="kpi-icon tone-warning"><i class="bi bi-folder2-open"></i></span><span><strong>Mes crédits</strong><small>Statuts et notifications</small></span><i class="bi bi-chevron-right ms-auto"></i></a>
+        }
+        @if (auth.isAdvisor) {
+          <a routerLink="/advisor/dashboard" class="quick"><span class="kpi-icon tone-warning"><i class="bi bi-bar-chart-line"></i></span><span><strong>Tableau de bord crédit</strong><small>Indicateurs en temps réel</small></span><i class="bi bi-chevron-right ms-auto"></i></a>
+        }
+      </div>
+    </section>
+  </div>
+</div>

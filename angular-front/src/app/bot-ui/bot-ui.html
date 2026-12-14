@@ -1,28 +1,146 @@
-<div class="p-3">
-  <div class="card-body">
-    <input
-      id="query"
-      name="query"
-      [(ngModel)]="query"
-      (keyup.enter)="askAgentStream()"
-      type="text"
-      class="form-control m-2"
-      style="display:inline; width:80%"
+<div class="container-fluid p-4">
+  <div class="card shadow-sm border-0">
+    <!-- Barre de saisie fixe en haut (Sticky) : toujours visible même en défilant -->
+    <div
+      class="card-header bg-dark text-white d-flex justify-content-between align-items-center"
     >
-    <button (click)="askAgentStream()" class="btn btn-primary" style="display:inline">
-      <i class="bi bi-search"></i>
-    </button>
-    @if (loadService.isLoading()) {
-      <div class="spinner-border text-primary" role="status">
-        <span class="visually-hidden">Loading...</span>
-      </div>
-    }
-  </div>
-  <div class="card-body">
-    @if (response$ | async ; as resp){
-      @if (resp.type=='Response'){
-        <markdown [data]="resp.content"></markdown>
+      <span class="fw-semibold">
+        <i class="bi bi-robot me-2 text-info"></i>Assistant Bancaire IA (Spring AI &bull; MCP &bull; Streaming)
+      </span>
+      @if (previousExchanges().length > 0) {
+        <button (click)="clearHistory()" class="btn btn-sm btn-outline-light">
+          <i class="bi bi-trash me-1"></i>Effacer l'historique ({{ previousExchanges().length }})
+        </button>
       }
-    }
+    </div>
+
+    <div
+      class="card-body bg-body border-bottom shadow-sm"
+      style="position: sticky; top: 0; z-index: 1020;"
+    >
+      <!-- Barre de saisie + Bouton Effacer texte + Microphone + Bouton Recherche + Spinner -->
+      <div class="d-flex align-items-center gap-2">
+        <div class="input-group">
+          <input
+            id="query"
+            name="query"
+            [(ngModel)]="query"
+            (keyup.enter)="askAgentStream()"
+            type="text"
+            placeholder="Posez votre question à l'agent IA MCP (ou utilisez le micro)..."
+            class="form-control"
+          >
+          @if (query) {
+            <button
+              type="button"
+              class="btn btn-outline-secondary"
+              (click)="query = ''"
+              title="Effacer la saisie"
+            >
+              &times;
+            </button>
+          }
+        </div>
+        <button
+          type="button"
+          (click)="toggleVoiceInput()"
+          class="btn"
+          [class.btn-danger]="isListening()"
+          [class.btn-outline-secondary]="!isListening()"
+          title="Dicter la question par la voix (fr-FR)"
+        >
+          <i class="bi" [class.bi-mic-mute-fill]="isListening()" [class.bi-mic-fill]="!isListening()"></i>
+        </button>
+        <button (click)="askAgentStream()" class="btn btn-primary" title="Envoyer (Streaming)">
+          <i class="bi bi-search"></i>
+        </button>
+        @if (loadService.isLoading()) {
+          <div class="spinner-border text-primary ms-1" role="status">
+            <span class="visually-hidden">Loading...</span>
+          </div>
+        }
+      </div>
+
+      <!-- Suggestions rapides -->
+      <div class="mt-2 d-flex flex-wrap gap-2">
+        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="usePrompt('Liste de comptes bancaires sous forme de tableau avec bordure')">
+          <i class="bi bi-table me-1"></i>Comptes en tableau
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="usePrompt('Liste des clients sous forme de tableau avec bordure')">
+          <i class="bi bi-people me-1"></i>Clients en tableau
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="usePrompt('Donne-moi les comptes bancaires du client d\'ID 1')">
+          <i class="bi bi-person-badge me-1"></i>Comptes Client #1
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="usePrompt('Ajouter un client Youssef avec email youssef@gmail.com')">
+          <i class="bi bi-person-plus me-1"></i>Ajouter client MCP
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="usePrompt('Ajouter un compte bancaire SAVING-ACCOUNT avec solde 15000 pour le client 1')">
+          <i class="bi bi-plus-circle me-1"></i>Créer compte MCP
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-success" (click)="usePrompt('Créditer le compte ' + sampleAccountId1() + ' de 2000')">
+          <i class="bi bi-arrow-down-circle me-1"></i>Créditer compte
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-warning" (click)="usePrompt('Débiter le compte ' + sampleAccountId1() + ' de 500')">
+          <i class="bi bi-arrow-up-circle me-1"></i>Débiter compte
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-info" (click)="usePrompt('Virer 1000 du compte ' + sampleAccountId1() + ' vers le compte ' + sampleAccountId2())">
+          <i class="bi bi-arrow-left-right me-1"></i>Virement MCP
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-primary" (click)="usePrompt('Donne-moi l\'historique des opérations du compte ' + sampleAccountId1())">
+          <i class="bi bi-clock-history me-1"></i>Historique compte
+        </button>
+      </div>
+    </div>
+
+    <!-- Zone de réponse en Streaming en temps réel -->
+    <div class="card-body">
+      @if (!lastAskedQuery() && previousExchanges().length === 0) {
+        <div class="bot-welcome">
+          <div class="bot-orb"><i class="bi bi-stars"></i></div>
+          <h2 class="h4 fw-bold mt-3 mb-1">Comment puis-je vous aider ?</h2>
+          <p class="text-muted mb-4">L'agent Spring AI interroge les microservices via le protocole MCP : clients, comptes, opérations et virements.</p>
+          <div class="bot-caps">
+            <div><i class="bi bi-people"></i><span><strong>Clients</strong><small>lister, rechercher, ajouter</small></span></div>
+            <div><i class="bi bi-wallet2"></i><span><strong>Comptes</strong><small>soldes, historique, création</small></span></div>
+            <div><i class="bi bi-arrow-left-right"></i><span><strong>Opérations</strong><small>dépôt, retrait, virement</small></span></div>
+          </div>
+        </div>
+      }
+      @if (response$ | async ; as resp){
+        @if (resp.type=='Response'){
+          <div class="p-3 rounded border bg-body-tertiary">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="small text-primary fw-bold">
+                <i class="bi bi-stars me-1"></i>Réponse à : « {{ lastAskedQuery() }} »
+              </span>
+            </div>
+            <markdown [data]="resp.content"></markdown>
+          </div>
+        }
+      }
+
+      <!-- Historique des échanges précédents (du plus récent au plus ancien, sans doublon) -->
+      @if (previousExchanges().length > 0) {
+        <div class="mt-4">
+          <h6 class="text-muted fw-semibold mb-3">
+            <i class="bi bi-clock-history me-1"></i>Questions précédentes ({{ previousExchanges().length }})
+          </h6>
+          <div class="d-flex flex-column gap-3">
+            @for (item of previousExchanges(); track $index) {
+              <div class="border rounded-3 p-3 bg-body shadow-sm">
+                <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
+                  <span class="fw-semibold text-primary">
+                    <i class="bi bi-person-fill me-1"></i>{{ item.question }}
+                  </span>
+                  <small class="text-muted">{{ item.timestamp | date:'HH:mm:ss' }}</small>
+                </div>
+                <markdown [data]="item.answer"></markdown>
+              </div>
+            }
+          </div>
+        </div>
+      }
+    </div>
   </div>
 </div>

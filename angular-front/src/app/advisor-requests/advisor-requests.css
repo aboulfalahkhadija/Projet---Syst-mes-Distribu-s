@@ -1,0 +1,20 @@
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; padding: 1rem 1.25rem; border-bottom: 1px solid var(--eb-border); }
+.search { position: relative; }
+.search i { position: absolute; left: .85rem; top: 50%; transform: translateY(-50%); color: var(--eb-muted); }
+.search input { padding-left: 2.3rem; width: 240px; }
+.date { width: 160px; }
+.row-click { cursor: pointer; }
+.reason { max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.drawer-backdrop { position: fixed; inset: 0; z-index: 1050; background: rgba(5, 8, 20, .45); backdrop-filter: blur(3px); animation: fadeIn .25s both; }
+.drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 1055; width: min(480px, 100vw); display: flex; flex-direction: column; background: var(--eb-surface); border-left: 1px solid var(--eb-border); box-shadow: var(--eb-shadow-lg); animation: slideInRight .4s var(--eb-ease) both; }
+.drawer-head { display: flex; align-items: flex-start; justify-content: space-between; padding: 1.5rem 1.5rem 1rem; border-bottom: 1px solid var(--eb-border); }
+.drawer-body { flex: 1; overflow-y: auto; padding: 1.5rem; }
+.drawer-foot { display: flex; gap: .75rem; padding: 1.25rem 1.5rem; border-top: 1px solid var(--eb-border); background: var(--eb-surface-2); }
+.client-card { display: flex; align-items: center; gap: .8rem; padding: 1rem; border-radius: 16px; background: var(--eb-grad-soft); border: 1px solid var(--eb-border); }
+.facts { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; margin-top: 1rem; }
+.facts > div { padding: .85rem 1rem; border-radius: 14px; background: var(--eb-surface-2); border: 1px solid var(--eb-border); }
+.facts span { display: block; font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--eb-muted); font-weight: 600; }
+.facts strong { font-family: var(--eb-font-display); font-size: 1.15rem; }
+.template { border: 1px dashed var(--eb-border-strong); background: transparent; color: var(--eb-text-2); border-radius: 10px; padding: .35rem .65rem; font-size: .78rem; text-align: left; transition: all .2s; }
+.template:hover { border-color: var(--eb-primary); color: var(--eb-primary); background: var(--eb-primary-soft); }
