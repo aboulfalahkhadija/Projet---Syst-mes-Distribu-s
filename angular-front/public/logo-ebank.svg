@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 160" width="100%" height="100%">
+  <defs>
+    <linearGradient id="hexGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1a4799"/>
+      <stop offset="55%" stop-color="#1582c9"/>
+      <stop offset="100%" stop-color="#19c3ea"/>
+    </linearGradient>
+    <linearGradient id="bGrad" x1="0%" y1="0%" x2="100%" y2="80%">
+      <stop offset="0%" stop-color="#1670b8"/>
+      <stop offset="100%" stop-color="#18c3eb"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Hexagon network (left half) -->
+  <g stroke="url(#hexGrad)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <!-- Outer hexagon edges -->
+    <polyline points="85,16 25,50 25,112 85,146 122,124"/>
+    <line x1="85" y1="16" x2="122" y2="38"/>
+    <!-- Internal network lines -->
+    <line x1="85" y1="16" x2="85" y2="146"/>
+    <line x1="25" y1="50" x2="85" y2="81"/>
+    <line x1="25" y1="112" x2="85" y2="81"/>
+    <line x1="25" y1="50" x2="62" y2="95"/>
+    <line x1="25" y1="112" x2="62" y2="67"/>
+    <line x1="85" y1="16" x2="62" y2="67"/>
+    <line x1="85" y1="146" x2="62" y2="95"/>
+  </g>
+
+  <!-- Hexagon vertices & internal nodes -->
+  <g fill="url(#hexGrad)">
+    <polygon points="85,8 92,12 92,20 85,24 78,20 78,12"/>
+    <polygon points="25,42 32,46 32,54 25,58 18,54 18,46"/>
+    <polygon points="25,104 32,108 32,116 25,120 18,116 18,108"/>
+    <polygon points="85,138 92,142 92,150 85,154 78,150 78,142"/>
+    <circle cx="62" cy="67" r="6.5"/>
+    <circle cx="62" cy="95" r="6.5"/>
+    <circle cx="85" cy="81" r="7"/>
+  </g>
+
+  <!-- Stylized 'B' with chat bubble tail -->
+  <path
+    d="M 85,38
+       L 124,38
+       C 142,38 153,48 153,62
+       C 153,72 146,80 136,83
+       C 149,86 157,96 157,110
+       C 157,121 150,130 140,134
+       L 148,146
+       C 136,146 127,141 121,135
+       L 80,135
+       L 88,122
+       L 122,122
+       C 134,122 142,116 142,107
+       C 142,98 134,91 120,91
+       L 98,91
+       L 104,78
+       L 121,78
+       C 132,78 139,72 139,63
+       C 139,54 132,50 121,50
+       L 85,50 Z"
+    fill="url(#bGrad)"
+  />
+
+  <!-- Typography: eBankBot -->
+  <text x="180" y="106" font-family="'Segoe UI', 'Inter', 'Montserrat', Arial, sans-serif" font-weight="800" font-size="68" letter-spacing="-1">
+    <tspan fill="#16438c">eBank</tspan><tspan fill="#18bee7">Bot</tspan>
+  </text>
+</svg>

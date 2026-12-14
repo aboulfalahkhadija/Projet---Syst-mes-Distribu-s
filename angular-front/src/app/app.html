@@ -1,42 +1,99 @@
-<nav class="navbar navbar-expand-lg navbar-light bg-light">
-  <div class="container-fluid">
-    <a class="navbar-brand" href="#">Navbar</a>
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
-      <span class="navbar-toggler-icon"></span>
-    </button>
-    <div class="collapse navbar-collapse" id="navbarSupportedContent">
-      <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-        <li class="nav-item">
-          <a class="nav-link active" aria-current="page" href="#">Home</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" routerLink="/accounts">Accounts</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" routerLink="/bot">Bot</a>
-        </li>
-        <li class="nav-item dropdown">
-          <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-            Dropdown
-          </a>
-          <ul class="dropdown-menu" aria-labelledby="navbarDropdown">
-            <li><a class="dropdown-item" href="#">Action</a></li>
-            <li><a class="dropdown-item" href="#">Another action</a></li>
-            <li><hr class="dropdown-divider"></li>
-            <li><a class="dropdown-item" href="#">Something else here</a></li>
-          </ul>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link disabled" href="#" tabindex="-1" aria-disabled="true">Disabled</a>
-        </li>
-      </ul>
-      <form class="d-flex">
-        <input id="navbarSearch" name="navbarSearch" class="form-control me-2" type="search" placeholder="Search" aria-label="Search">
-        <button class="btn btn-outline-success" type="submit">Search</button>
-      </form>
-    </div>
-  </div>
-</nav>
-<router-outlet>
+<a class="skip-link" href="#main">Aller au contenu</a>
 
-</router-outlet>
+<div class="eb-shell" [class.sidebar-open]="sidebarOpen()">
+  <!-- Barre latérale -->
+  <aside class="eb-sidebar" aria-label="Navigation principale">
+    <a class="eb-brand" routerLink="/home">
+      <span class="eb-logo" aria-hidden="true">
+        <img src="logo-ebankbot-icon.png" alt="" width="30" height="30">
+      </span>
+      <span>
+        <span class="eb-brand-name">eBank<span class="eb-brand-bot">Bot</span></span>
+        <span class="eb-brand-tag">Digital banking</span>
+      </span>
+    </a>
+
+    <nav class="eb-nav">
+      @for (section of sections(); track section.title) {
+        <div class="eb-nav-title">{{ section.title }}</div>
+        @for (item of section.items; track item.link) {
+          <a class="eb-nav-link" [routerLink]="item.link" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: false }">
+            <i class="bi {{ item.icon }}" aria-hidden="true"></i>
+            <span>{{ item.label }}</span>
+            @if (item.badge && item.badge() > 0) {
+              <span class="eb-nav-badge" [attr.aria-label]="item.badge() + ' notifications non lues'">{{ item.badge() }}</span>
+            }
+          </a>
+        }
+      }
+    </nav>
+
+    <div class="eb-sidebar-card">
+      <div class="eb-sidebar-card-glow"></div>
+      <i class="bi bi-telegram fs-4"></i>
+      <div class="fw-semibold mt-2">eBankBot sur Telegram</div>
+      <div class="small opacity-75">Déposez et suivez vos crédits depuis le chatbot (MCP).</div>
+    </div>
+
+    <div class="eb-user">
+      <div class="avatar avatar-sm">{{ initials() }}</div>
+      <div class="eb-user-meta">
+        <div class="eb-user-name">{{ auth.fullName }}</div>
+        <div class="eb-user-role">
+          @if (auth.isAdvisor) { Conseiller } @else if (auth.isClient) { Client } @else { Utilisateur }
+        </div>
+      </div>
+      <button class="btn btn-icon eb-logout" (click)="auth.logout()" title="Se déconnecter" aria-label="Se déconnecter">
+        <i class="bi bi-box-arrow-right"></i>
+      </button>
+    </div>
+  </aside>
+  <div class="eb-backdrop" (click)="sidebarOpen.set(false)" aria-hidden="true"></div>
+
+  <!-- Contenu -->
+  <div class="eb-main">
+    <header class="eb-topbar">
+      <button class="btn btn-icon btn-ghost d-lg-none" (click)="sidebarOpen.set(true)" aria-label="Ouvrir le menu">
+        <i class="bi bi-list fs-4"></i>
+      </button>
+      <div class="eb-crumbs">
+        <span class="eb-crumb-section">{{ pageSection() }}</span>
+        <i class="bi bi-chevron-right mx-1 small opacity-50" aria-hidden="true"></i>
+        <span class="eb-crumb-page">{{ pageTitle() }}</span>
+      </div>
+      <div class="ms-auto d-flex align-items-center gap-2">
+        <span class="eb-env d-none d-md-inline-flex"><span class="eb-env-dot"></span>Spring Cloud · Kafka · MCP · Keycloak</span>
+        @if (auth.isClient) {
+          <a class="btn btn-icon btn-ghost position-relative" routerLink="/credit/mine" aria-label="Notifications">
+            <i class="bi bi-bell fs-5"></i>
+            @if (unread() > 0) { <span class="eb-dot-badge">{{ unread() }}</span> }
+          </a>
+        }
+        <button class="btn btn-icon btn-ghost eb-theme-toggle" (click)="theme.toggle()"
+                [attr.aria-label]="theme.theme() === 'dark' ? 'Activer le thème clair' : 'Activer le thème sombre'">
+          <i class="bi" [class.bi-sun]="theme.theme() === 'dark'" [class.bi-moon-stars]="theme.theme() === 'light'"></i>
+        </button>
+      </div>
+    </header>
+
+    <main id="main" class="eb-content" tabindex="-1">
+      @for (k of [routeKey()]; track k) {
+        <div class="eb-page"><router-outlet /></div>
+      }
+    </main>
+  </div>
+</div>
+
+<!-- Toasts -->
+<div class="eb-toasts" aria-live="polite">
+  @for (t of toasts.toasts(); track t.id) {
+    <div class="eb-toast eb-toast-{{ t.kind }}" role="status">
+      <i class="bi" [class.bi-check-circle-fill]="t.kind === 'success'" [class.bi-x-octagon-fill]="t.kind === 'error'" [class.bi-info-circle-fill]="t.kind === 'info'"></i>
+      <div class="flex-grow-1">
+        <div class="fw-semibold">{{ t.title }}</div>
+        @if (t.message) { <div class="small opacity-75">{{ t.message }}</div> }
+      </div>
+      <button class="btn-close btn-sm" (click)="toasts.dismiss(t.id)" aria-label="Fermer"></button>
+    </div>
+  }
+</div>

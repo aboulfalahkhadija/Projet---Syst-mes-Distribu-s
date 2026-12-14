@@ -1,0 +1,134 @@
+/* eBankBot — page de connexion Keycloak, style « fintech clair »
+   Gauche : illustration (cartes eBankBot + badges). Droite : formulaire blanc épuré. */
+:root {
+  --eb-ink: #0f172a;
+  --eb-text: #334155;
+  --eb-muted: #64748b;
+  --eb-line: #e2e8f0;
+  --eb-accent: #4f46e5;
+  --pf-v5-global--primary-color--100: #4f46e5;
+  --pf-v5-global--primary-color--200: #4338ca;
+  --pf-v5-global--link--Color: #4f46e5;
+  --pf-v5-global--link--Color--hover: #4338ca;
+  --pf-v5-global--FontFamily--text: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --pf-v5-global--FontFamily--heading: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+html, body { min-height: 100vh; }
+body { margin: 0; background: #fff !important; color: var(--eb-ink); }
+
+/* ---------- Grille plein écran ---------- */
+.pf-v5-c-login { background: transparent !important; padding: 0 !important; min-height: 100vh; display: block !important; }
+.pf-v5-c-login__container {
+  max-width: none !important; width: 100% !important; min-height: 100vh; margin: 0 !important; padding: 0 !important;
+  display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+  grid-template-areas: "illu main" !important; gap: 0 !important;
+}
+
+/* ---------- Gauche : illustration ---------- */
+#kc-header.pf-v5-c-login__header {
+  grid-area: illu; margin: 0 !important; padding: 0 !important; min-height: 100vh;
+  background: #eef2ff url("../img/illustration-login.jpg") center / contain no-repeat;
+}
+#kc-header-wrapper { display: none !important; }
+
+/* ---------- Droite : formulaire ---------- */
+.pf-v5-c-login__main {
+  grid-area: main; position: relative; margin: 0 !important; border: 0 !important; border-radius: 0 !important;
+  box-shadow: none !important; background: #fff !important; min-height: 100vh;
+  display: flex !important; flex-direction: column; justify-content: center;
+  padding: 7rem clamp(1.5rem, 7vw, 9rem) 5rem !important;
+}
+.pf-v5-c-login__main > * { width: 100%; max-width: 400px; margin-left: auto; margin-right: auto; }
+.pf-v5-c-login__main, .pf-v5-c-login__main > *, .pf-v5-c-login__main-header { border-top: none !important; }
+
+/* logo en haut à gauche du panneau */
+.pf-v5-c-login__main::before {
+  content: ""; position: absolute; top: 2rem; left: 3rem; width: 112px; height: 40px;
+  background: url("../img/logo-ebankbot.png") left center / contain no-repeat;
+}
+/* mention en bas */
+.pf-v5-c-login__main::after {
+  content: "© 2026 eBankBot · Données de démonstration";
+  position: absolute; bottom: 1.8rem; left: 0; right: 0; text-align: center;
+  font-size: .8rem; color: #94a3b8;
+}
+
+/* en-tête : titre + sélecteur de langue */
+.pf-v5-c-login__main-header { padding: 0 !important; margin-bottom: 2.2rem !important; display: block !important; position: static !important; }
+.pf-v5-c-login__main-header .pf-v5-c-title {
+  font-size: 2.1rem !important; font-weight: 800 !important; letter-spacing: -.04em; color: var(--eb-ink); line-height: 1.15;
+}
+.pf-v5-c-login__main-header .pf-v5-c-title::after {
+  content: "Heureux de vous revoir. Entrez vos identifiants pour continuer.";
+  display: block; margin-top: .6rem; font-size: 1rem; font-weight: 400; letter-spacing: 0; color: var(--eb-muted); line-height: 1.5;
+}
+.pf-v5-c-login__main-header-utilities { position: absolute; top: 1.85rem; right: 3rem; }
+.pf-v5-c-login__main-header-utilities .pf-v5-c-form-control {
+  border-radius: 999px !important; background: #fff !important; box-shadow: inset 0 0 0 1px var(--eb-line) !important;
+  font-size: .85rem; color: #475569;
+}
+.pf-v5-c-login__main-body, .pf-v5-c-login__main-footer { padding: 0 !important; }
+
+/* champs */
+.pf-v5-c-form { gap: 1.2rem !important; }
+.pf-v5-c-form__label-text { font-weight: 600; color: var(--eb-text); font-size: .875rem; }
+.pf-v5-c-form-control {
+  border-radius: 12px !important; overflow: hidden; background: #fff !important;
+  box-shadow: inset 0 0 0 1.5px var(--eb-line); transition: box-shadow .2s;
+}
+.pf-v5-c-form-control::before, .pf-v5-c-form-control::after { border: none !important; }
+.pf-v5-c-form-control > input { padding: .85rem 1rem !important; font-size: 1rem; min-height: 52px; color: var(--eb-ink); }
+.pf-v5-c-form-control > input:focus, .pf-v5-c-form-control > input:focus-visible { outline: none !important; }
+.pf-v5-c-form-control:hover { box-shadow: inset 0 0 0 1.5px #cbd5e1; }
+.pf-v5-c-form-control:focus-within { box-shadow: inset 0 0 0 1.5px var(--eb-accent), 0 0 0 4px rgba(79, 70, 229, .12); }
+.pf-v5-c-input-group { gap: .5rem; }
+.pf-v5-c-button.pf-m-control {
+  border-radius: 12px !important; background: #fff !important; min-width: 52px; border: none !important;
+  box-shadow: inset 0 0 0 1.5px var(--eb-line); color: #64748b !important;
+}
+.pf-v5-c-button.pf-m-control::after { border: none !important; }
+
+/* bouton principal : noir, sobre */
+.pf-v5-c-button.pf-m-primary {
+  border-radius: 12px !important; font-weight: 700 !important; font-size: 1rem !important;
+  padding: .95rem 1rem !important; margin-top: .4rem; border: none !important;
+  background: var(--eb-ink) !important; color: #fff !important;
+  box-shadow: 0 14px 28px -16px rgba(15, 23, 42, .8) !important; transition: transform .2s, background .2s;
+}
+.pf-v5-c-button.pf-m-primary::after { content: "  →"; border: none !important; position: static !important; }
+.pf-v5-c-button.pf-m-primary:hover { background: #1e293b !important; transform: translateY(-1px); }
+
+/* encadré « connexion sécurisée » sous le formulaire */
+#kc-form-wrapper::after {
+  content: "🔐   Authentification Keycloak · OpenID Connect avec PKCE. Vos identifiants ne transitent jamais par l'application.";
+  display: block; margin-top: 1.8rem; padding: .95rem 1.1rem; border-radius: 14px;
+  background: #f8fafc; border: 1px solid #eef2f7; font-size: .85rem; line-height: 1.45; color: #475569;
+}
+
+/* erreurs */
+.pf-v5-c-alert { border-radius: 12px !important; }
+.pf-v5-c-helper-text__item-text, .pf-v5-c-form__helper-text { font-size: .85rem; }
+
+/* apparition douce */
+/* (en-tête : opacité seule, pour ne pas déplacer le sélecteur de langue positionné en absolu) */
+.pf-v5-c-login__main-header { animation: eb-fade .5s ease both; }
+.pf-v5-c-login__main-body { animation: eb-rise .55s .06s cubic-bezier(.22, 1, .36, 1) both; }
+@keyframes eb-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes eb-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* ---------- Tablette / mobile : formulaire seul ---------- */
+@media (max-width: 960px) {
+  .pf-v5-c-login__container { grid-template-columns: 1fr !important; grid-template-areas: "main" !important; }
+  #kc-header.pf-v5-c-login__header { display: none !important; }
+  .pf-v5-c-login__main { padding: 6.5rem 1.5rem 5rem !important; justify-content: flex-start; }
+  .pf-v5-c-login__main::before { left: 1.5rem; top: 1.6rem; }
+  .pf-v5-c-login__main-header-utilities { right: 1.5rem; top: 1.45rem; }
+  .pf-v5-c-login__main-header .pf-v5-c-title { font-size: 1.8rem !important; }
+  /* rappel visuel de la marque : bandeau illustré */
+  .pf-v5-c-login__main-header::before {
+    content: ""; display: block; height: 120px; margin-bottom: 1.8rem; border-radius: 20px;
+    background: #eef2ff url("../img/illustration-login.jpg") 30% 38% / 190% auto no-repeat;
+  }
+}
