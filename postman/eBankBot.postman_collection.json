@@ -1,0 +1,1143 @@
+{
+  "info": {
+    "name": "eBankBot — microservices",
+    "description": "Collection de tests REST d'eBankBot (Partie 1 + parcours de crédit).\n\n1. Lancer l'application (docker compose up --build).\n2. Exécuter d'abord le dossier « 0. Authentification » : les jetons Keycloak sont enregistrés dans les variables de la collection.\n3. Exécuter ensuite les autres dossiers, ou toute la collection avec le Runner.\n\nTous les appels passent par la gateway (Spring Cloud Gateway, port 9999).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "gateway",
+      "value": "http://localhost:9999"
+    },
+    {
+      "key": "keycloak",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "ebankService",
+      "value": "http://localhost:8057"
+    },
+    {
+      "key": "tokenClient1",
+      "value": ""
+    },
+    {
+      "key": "tokenClient2",
+      "value": ""
+    },
+    {
+      "key": "tokenConseiller",
+      "value": ""
+    },
+    {
+      "key": "customerId",
+      "value": ""
+    },
+    {
+      "key": "accountId",
+      "value": ""
+    },
+    {
+      "key": "accountId2",
+      "value": ""
+    },
+    {
+      "key": "creditRef",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "0. Authentification (Keycloak)",
+      "item": [
+        {
+          "name": "Jeton client1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('tokenClient1', pm.response.json().access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "client_id",
+                  "value": "ebank-angular"
+                },
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "username",
+                  "value": "client1"
+                },
+                {
+                  "key": "password",
+                  "value": "client1"
+                }
+              ]
+            },
+            "url": "{{keycloak}}/realms/ebank/protocol/openid-connect/token",
+            "description": "Jeton OIDC de client1 (compte de démonstration du realm). Stocké dans la variable tokenClient1."
+          }
+        },
+        {
+          "name": "Jeton client2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('tokenClient2', pm.response.json().access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "client_id",
+                  "value": "ebank-angular"
+                },
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "username",
+                  "value": "client2"
+                },
+                {
+                  "key": "password",
+                  "value": "client2"
+                }
+              ]
+            },
+            "url": "{{keycloak}}/realms/ebank/protocol/openid-connect/token",
+            "description": "Jeton OIDC de client2 (compte de démonstration du realm). Stocké dans la variable tokenClient2."
+          }
+        },
+        {
+          "name": "Jeton conseiller1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('tokenConseiller', pm.response.json().access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "client_id",
+                  "value": "ebank-angular"
+                },
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "username",
+                  "value": "conseiller1"
+                },
+                {
+                  "key": "password",
+                  "value": "conseiller1"
+                }
+              ]
+            },
+            "url": "{{keycloak}}/realms/ebank/protocol/openid-connect/token",
+            "description": "Jeton OIDC de conseiller1 (compte de démonstration du realm). Stocké dans la variable tokenConseiller."
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. customer-service",
+      "item": [
+        {
+          "name": "Lister les clients",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/CUSTOMER-SERVICE/customers",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+                  "const c = pm.response.json(); pm.test('Liste non vide', () => pm.expect(c.length).to.be.above(0));",
+                  "pm.collectionVariables.set('customerId', c[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consulter un client",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/CUSTOMER-SERVICE/customers/{{customerId}}",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Créer un client",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/CUSTOMER-SERVICE/customers",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Client Postman\",\n  \"email\": \"client.postman@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('newCustomerId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Modifier le client créé",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/CUSTOMER-SERVICE/customers/{{newCustomerId}}",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Client Postman (modifié)\",\n  \"email\": \"client.postman@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Supprimer le client créé",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{gateway}}/CUSTOMER-SERVICE/customers/{{newCustomerId}}",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. ebank-service (OpenFeign)",
+      "item": [
+        {
+          "name": "Lister les comptes (avec le client via Feign)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/EBANK-SERVICE/accounts",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+                  "const a = pm.response.json();",
+                  "pm.test('Chaque compte porte son client (OpenFeign)', () => pm.expect(a[0].customer).to.be.an('object'));",
+                  "pm.collectionVariables.set('accountId', a[0].id); pm.collectionVariables.set('accountId2', a[1].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consulter un compte",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/EBANK-SERVICE/accounts/{{accountId}}",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Créer un compte",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/EBANK-SERVICE/accounts",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"balance\": 5000,\n  \"type\": \"CURRENT-ACCOUNT\",\n  \"customerId\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('newAccountId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Créditer un compte",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/EBANK-SERVICE/accounts/{{accountId}}/credit",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 500\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Débiter un compte",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/EBANK-SERVICE/accounts/{{accountId}}/debit",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Virement entre deux comptes",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/EBANK-SERVICE/accounts/transfer",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceAccountId\": \"{{accountId}}\",\n  \"destinationAccountId\": \"{{accountId2}}\",\n  \"amount\": 50\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Historique des opérations",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/EBANK-SERVICE/accounts/{{accountId}}/operations",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Supprimer le compte créé",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{gateway}}/EBANK-SERVICE/accounts/{{newAccountId}}",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Circuit Breaker (Resilience4J)",
+      "item": [
+        {
+          "name": "État du disjoncteur customerService",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{ebankService}}/actuator/circuitbreakers",
+            "description": "Arrêter customer-service puis rappeler plusieurs fois « Lister les comptes » : les clients deviennent « Not Available » (fallback) et l'état passe à OPEN.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Disjoncteur customerService déclaré', () => pm.expect(pm.response.json().circuitBreakers).to.have.property('customerService'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Événements du disjoncteur",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{ebankService}}/actuator/circuitbreakerevents",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. credit-service (sécurisé Keycloak)",
+      "item": [
+        {
+          "name": "Client : déposer une demande",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/CREDIT-SERVICE/api/credit-requests",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenClient1}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 45000,\n  \"durationMonths\": 24\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 201 ou 200', () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));",
+                  "const d = pm.response.json(); pm.test('Statut En attente', () => pm.expect(d.status).to.eql('EN_ATTENTE'));",
+                  "pm.collectionVariables.set('creditRef', d.reference);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Client : mes demandes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/CREDIT-SERVICE/api/credit-requests/me",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenClient1}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Client : consulter sa demande",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/CREDIT-SERVICE/api/credit-requests/{{creditRef}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenClient1}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Conseiller : toutes les demandes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/CREDIT-SERVICE/api/credit-requests",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenConseiller}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Conseiller : statistiques du tableau de bord",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/CREDIT-SERVICE/api/credit-requests/stats",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenConseiller}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Conseiller : accepter la demande",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/CREDIT-SERVICE/api/credit-requests/{{creditRef}}/decision",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenConseiller}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"ACCEPTEE\",\n  \"reason\": \"Dossier complet, capacité de remboursement suffisante\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Décision enregistrée', () => pm.expect(pm.response.json().status).to.eql('ACCEPTEE'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Conseiller : rejouer l'événement de décision (pas de doublon)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{gateway}}/CREDIT-SERVICE/api/credit-requests/{{creditRef}}/replay-decision-event",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenConseiller}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Client : générer un code de liaison Telegram",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{gateway}}/CREDIT-SERVICE/api/telegram/link-code",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenClient1}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. Contrôle d'accès (doit être refusé)",
+      "item": [
+        {
+          "name": "Autre client → demande de client1 : 403",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/CREDIT-SERVICE/api/credit-requests/{{creditRef}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenClient2}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Client → tableau de bord : 403",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/CREDIT-SERVICE/api/credit-requests/stats",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenClient1}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Client → décision : 403",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/CREDIT-SERVICE/api/credit-requests/{{creditRef}}/decision",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenClient1}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"ACCEPTEE\",\n  \"reason\": \"test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sans jeton : 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/CREDIT-SERVICE/api/credit-requests/me",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "6. notification-service (Kafka)",
+      "item": [
+        {
+          "name": "Client : mes notifications",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/NOTIFICATION-SERVICE/api/notifications/me",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenClient1}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+                  "const ref = pm.collectionVariables.get('creditRef');",
+                  "const n = pm.response.json().filter(x => (x.message || '').includes(ref));",
+                  "pm.test('Une seule notification pour la décision (idempotence)', () => pm.expect(n.length).to.eql(1));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "setTimeout(() => {}, 1500); // laisse le temps à Kafka de livrer l'événement"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Client : nombre de non lues",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/NOTIFICATION-SERVICE/api/notifications/me/unread-count",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenClient1}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "7. Chatbot (Spring AI + MCP)",
+      "item": [
+        {
+          "name": "Poser une question à l'agent IA",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/EBANK-BOT/chat?query=Liste des clients",
+            "description": "Nécessite ebank-bot démarré et Ollama sur la machine hôte (ollama pull qwen2.5:1.5b).",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
