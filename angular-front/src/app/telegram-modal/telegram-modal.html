@@ -1,0 +1,151 @@
+<div class="tgm-backdrop" (click)="close()" role="presentation">
+  <div class="tgm-dialog" role="dialog" aria-modal="true" aria-label="eBankBot sur Telegram" (click)="$event.stopPropagation()">
+    <!-- En-tête style eBankBot / Telegram -->
+    <header class="tgm-header">
+      <div class="d-flex align-items-center gap-3 min-w-0">
+        <span class="tgm-avatar"><i class="bi bi-telegram"></i></span>
+        <div class="min-w-0">
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <h2 class="h6 fw-bold mb-0 text-white">eBankBot Telegram</h2>
+            <span class="tgm-handle">&#64;{{ botUsername() }}</span>
+            @if (linkStatus()?.linked) {
+              <span class="tgm-badge-ok"><i class="bi bi-link-45deg"></i> Synchronisé</span>
+            } @else if (auth.isClient) {
+              <span class="tgm-badge-warn">Non associé</span>
+            }
+          </div>
+          <div class="tgm-sub">
+            @if (linkStatus()?.linked && (chatId() ?? 0) > 0) {
+              Connecté à votre compte Telegram · téléphone &amp; interface web synchronisés (MCP)
+            } @else {
+              Console interactive MCP · utilisez le bot ici ou directement depuis Telegram
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="d-flex align-items-center gap-1 flex-shrink-0">
+        <a class="btn btn-sm tgm-head-btn"
+           [href]="'https://t.me/' + botUsername()"
+           target="_blank" rel="noopener"
+           title="Ouvrir dans Telegram (Web / Mobile)">
+          <i class="bi bi-box-arrow-up-right me-1"></i><span class="d-none d-sm-inline">Telegram</span>
+        </a>
+        <button type="button" class="btn btn-sm tgm-head-btn" (click)="resolveChatAndLoad()" title="Actualiser">
+          <i class="bi bi-arrow-clockwise"></i>
+        </button>
+        @if (messages().length > 0) {
+          <button type="button" class="btn btn-sm tgm-head-btn" (click)="clearConversation()" title="Vider la fenêtre">
+            <i class="bi bi-trash3"></i>
+          </button>
+        }
+        <button type="button" class="btn btn-sm tgm-head-btn" (click)="close()" aria-label="Fermer">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Bandeau liaison rapide si client pas encore lié -->
+    @if (auth.isClient && linkStatus() && !linkStatus()?.linked) {
+      <div class="tgm-banner">
+        <div class="small">
+          <i class="bi bi-shield-lock me-1 text-primary"></i>
+          Associez votre compte une fois pour déposer et suivre vos crédits via MCP.
+        </div>
+        <button type="button" class="btn btn-sm btn-primary text-nowrap" (click)="generateLinkCodeInModal()">
+          <i class="bi bi-qr-code me-1"></i>Générer /lier
+        </button>
+      </div>
+    }
+
+    @if (error()) {
+      <div class="alert alert-danger rounded-0 mb-0 py-2 px-3 small">
+        <i class="bi bi-exclamation-triangle-fill me-1"></i>{{ error() }}
+      </div>
+    }
+
+    <!-- Zone centrale : fil des messages -->
+    <div class="tgm-messages" #messagesContainer>
+      @if (loading()) {
+        <div class="tgm-empty">
+          <div class="spinner-border text-primary mb-2" role="status"></div>
+          <div class="small text-muted">Connexion au bot Telegram (MCP)…</div>
+        </div>
+      } @else {
+        @for (m of messages(); track m.id) {
+          <div class="tgm-row" [class.is-user]="m.sender === 'USER'" [class.is-bot]="m.sender === 'BOT'">
+            <div class="tgm-bubble">
+              <div class="tgm-text">{{ m.text }}</div>
+              <div class="tgm-meta">
+                <span class="tgm-origin">
+                  @if (m.origin === 'TELEGRAM') {
+                    <i class="bi bi-phone me-1"></i>Telegram
+                  } @else {
+                    <i class="bi bi-globe2 me-1"></i>Web
+                  }
+                </span>
+                <span>{{ m.timestamp | date: 'HH:mm' }}</span>
+                @if (m.sender === 'USER') {
+                  <i class="bi bi-check2-all"></i>
+                }
+              </div>
+            </div>
+          </div>
+        } @empty {
+          <div class="tgm-empty">
+            <div class="tgm-empty-icon"><i class="bi bi-telegram"></i></div>
+            <h3 class="h6 fw-bold mb-1">Discutez avec eBankBot ici ou sur votre téléphone</h3>
+            <p class="small text-muted mb-3">
+              Les commandes exécutent exactement le même parcours MCP que votre bot Telegram :
+              <code>/credit</code>, <code>/mesdemandes</code>, <code>/lier CODE</code> ou vos questions bancaires.
+            </p>
+            <div class="d-flex flex-wrap justify-content-center gap-2">
+              <button type="button" class="btn btn-sm btn-primary" (click)="sendQuick('/credit')">
+                <i class="bi bi-cash-coin me-1"></i>Déposer un crédit (/credit)
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-primary" (click)="sendQuick('/mesdemandes')">
+                <i class="bi bi-folder2-open me-1"></i>Suivre mes demandes (/mesdemandes)
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-secondary" (click)="sendQuick('/aide')">
+                <i class="bi bi-question-circle me-1"></i>Aide (/aide)
+              </button>
+            </div>
+          </div>
+        }
+
+        @if (sending()) {
+          <div class="tgm-row is-bot">
+            <div class="tgm-bubble tgm-typing">
+              <span></span><span></span><span></span>
+            </div>
+          </div>
+        }
+      }
+    </div>
+
+    <!-- Barre de raccourcis + champ de saisie -->
+    <footer class="tgm-footer">
+      <div class="tgm-chips">
+        <button type="button" class="tgm-chip" (click)="sendQuick('/credit')" [disabled]="sending()">/credit</button>
+        <button type="button" class="tgm-chip" (click)="sendQuick('/mesdemandes')" [disabled]="sending()">/mesdemandes</button>
+        <button type="button" class="tgm-chip chip-ok" (click)="sendQuick('OUI')" [disabled]="sending()">OUI</button>
+        <button type="button" class="tgm-chip chip-no" (click)="sendQuick('NON')" [disabled]="sending()">NON</button>
+        <button type="button" class="tgm-chip" (click)="sendQuick('/annuler')" [disabled]="sending()">/annuler</button>
+        <button type="button" class="tgm-chip" (click)="sendQuick('/aide')" [disabled]="sending()">/aide</button>
+      </div>
+      <div class="tgm-input-row">
+        <input
+          type="text"
+          class="form-control"
+          [(ngModel)]="draftText"
+          (keyup.enter)="send()"
+          [disabled]="sending()"
+          placeholder="Écrivez un message ou une commande (/credit, 30000, 12, OUI, /mesdemandes)..."
+        >
+        <button type="button" class="btn btn-primary tgm-send" (click)="send()" [disabled]="sending() || !draftText.trim()">
+          <i class="bi bi-send-fill"></i>
+        </button>
+      </div>
+    </footer>
+  </div>
+</div>

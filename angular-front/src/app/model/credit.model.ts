@@ -35,6 +35,7 @@ export interface LinkCode {
 export interface LinkStatus {
   linked: boolean;
   linkedAt?: string | null;
+  chatId?: number | null;
 }
 
 export interface AppNotification {

@@ -40,7 +40,18 @@
 .eb-nav-link.active::before { content: ""; position: absolute; left: -1rem; top: 22%; bottom: 22%; width: 4px; border-radius: 0 4px 4px 0; background: linear-gradient(#818cf8, #22d3ee); }
 .eb-nav-badge { margin-left: auto; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; display: grid; place-items: center; font-size: .72rem; font-weight: 700; color: #fff; background: #e11d48; box-shadow: 0 0 0 3px rgba(225, 29, 72, .25); }
 
-.eb-sidebar-card { position: relative; overflow: hidden; margin-top: auto; padding: 1rem; border-radius: 16px; color: #fff; background: linear-gradient(135deg, rgba(79, 70, 229, .5), rgba(14, 165, 233, .35)); border: 1px solid rgba(255, 255, 255, .12); }
+.eb-sidebar-card {
+  position: relative; overflow: hidden; margin-top: auto; width: 100%; padding: 1rem; border-radius: 16px;
+  color: #fff; text-align: left; cursor: pointer;
+  background: linear-gradient(135deg, rgba(79, 70, 229, .5), rgba(14, 165, 233, .35));
+  border: 1px solid rgba(255, 255, 255, .12);
+  transition: transform .2s var(--eb-ease), box-shadow .2s, border-color .2s;
+}
+.eb-sidebar-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 255, 255, .28);
+  box-shadow: 0 14px 28px -12px rgba(14, 165, 233, .55);
+}
 .eb-sidebar-card-glow { position: absolute; width: 140px; height: 140px; right: -50px; top: -50px; border-radius: 50%; background: rgba(255, 255, 255, .15); }
 
 .eb-user { display: flex; align-items: center; gap: .65rem; padding: .65rem; border-radius: 14px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .06); }

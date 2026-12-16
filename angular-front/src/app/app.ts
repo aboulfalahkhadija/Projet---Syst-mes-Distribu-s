@@ -6,13 +6,14 @@ import { AuthService } from './services/auth';
 import { ThemeService } from './services/theme';
 import { ToastService } from './services/toast';
 import { CenterNotification, NotifFilter, NotificationCenterService } from './services/notification-center';
+import { TelegramModal } from './telegram-modal/telegram-modal';
 
 interface NavItem { label: string; icon: string; link: string; badge?: () => number; }
 interface NavSection { title: string; items: NavItem[]; }
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, DatePipe],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, DatePipe, TelegramModal],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
@@ -27,6 +28,7 @@ export class App implements OnInit, OnDestroy {
   pageSection = signal('Banque');
   sidebarOpen = signal(false);
   sidebarCollapsed = signal(false);
+  telegramModalOpen = signal(false);
   routeKey = signal(0);
 
   readonly notifFilters: { key: NotifFilter; label: string }[] = [

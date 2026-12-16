@@ -29,10 +29,15 @@ public class TelegramBot extends TelegramLongPollingBot {
 
     private final EbankAIAgent aiAgent;
     private final CreditConversationService creditConversation;
+    private final TelegramChatHistoryService history;
+    private volatile boolean active = false;
 
-    public TelegramBot(EbankAIAgent aiAgent, CreditConversationService creditConversation) {
+    public TelegramBot(EbankAIAgent aiAgent,
+                       CreditConversationService creditConversation,
+                       TelegramChatHistoryService history) {
         this.aiAgent = aiAgent;
         this.creditConversation = creditConversation;
+        this.history = history;
     }
 
     @Override
@@ -45,6 +50,10 @@ public class TelegramBot extends TelegramLongPollingBot {
         return this.botUsername;
     }
 
+    public boolean isActive() {
+        return this.active;
+    }
+
     @PostConstruct
     public void registerTelegramBot() {
         if (telegramBotToken == null || telegramBotToken.isBlank() || telegramBotToken.startsWith("YOUR_")) {
@@ -54,6 +63,7 @@ public class TelegramBot extends TelegramLongPollingBot {
         try {
             TelegramBotsApi telegramBotsApi = new TelegramBotsApi(DefaultBotSession.class);
             telegramBotsApi.registerBot(this);
+            this.active = true;
         } catch (TelegramApiException e) {
             throw new RuntimeException("Erreur lors de l'enregistrement du bot Telegram", e);
         }
@@ -77,26 +87,43 @@ public class TelegramBot extends TelegramLongPollingBot {
                 return;
             }
 
+            history.record(chatId, "USER", query, "TELEGRAM");
+
             // Déclenche l'indicateur "en train d'écrire..." sur Telegram
             sendTypingQuestion(chatId);
 
             // Parcours guidé de demande de crédit (liaison, dépôt avec confirmation, suivi) via MCP
             var creditReply = creditConversation.handle(chatId, query);
             if (creditReply.isPresent()) {
+                history.record(chatId, "BOT", creditReply.get(), "TELEGRAM");
                 sendTextMessage(chatId, creditReply.get());
                 return;
             }
 
             // Appel de l'agent en passant chatId sous forme de conversationId
             String answer = aiAgent.chat(query, String.valueOf(chatId));
-
+            history.record(chatId, "BOT", answer, "TELEGRAM");
             sendTextMessage(chatId, answer);
 
         } catch (Exception e) {
             e.printStackTrace();
             if (telegramRequest.hasMessage()) {
-                sendTextMessage(telegramRequest.getMessage().getChatId(), "Désolé, une erreur est survenue lors du traitement.");
+                String errMsg = "Désolé, une erreur est survenue lors du traitement.";
+                history.record(telegramRequest.getMessage().getChatId(), "BOT", errMsg, "TELEGRAM");
+                sendTextMessage(telegramRequest.getMessage().getChatId(), errMsg);
             }
+        }
+    }
+
+    /** Permet de refléter sur le vrai Telegram une action initiée depuis la modale web (si un vrai chatId > 0 est lié). */
+    public void mirrorToTelegram(long chatId, String text) {
+        if (!active || chatId <= 0 || text == null || text.isBlank()) {
+            return;
+        }
+        try {
+            sendTextMessage(chatId, text);
+        } catch (Exception e) {
+            log.debug("Miroir Telegram ignoré pour chatId={}: {}", chatId, e.getMessage());
         }
     }
 

@@ -31,8 +31,8 @@ public class TelegramLinkController {
     @GetMapping("/link")
     public LinkStatusDto status(Authentication auth) {
         return service.findByUsername(auth.getName())
-                .map(l -> new LinkStatusDto(true, l.getLinkedAt()))
-                .orElse(new LinkStatusDto(false, null));
+                .map(l -> new LinkStatusDto(true, l.getLinkedAt(), l.getTelegramChatId()))
+                .orElse(new LinkStatusDto(false, null, null));
     }
 
     @DeleteMapping("/link")

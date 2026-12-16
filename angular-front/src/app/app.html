@@ -33,12 +33,14 @@
       }
     </nav>
 
-    <div class="eb-sidebar-card" [title]="sidebarCollapsed() ? 'eBankBot sur Telegram' : null">
+    <button type="button" class="eb-sidebar-card" (click)="telegramModalOpen.set(true)"
+            [title]="sidebarCollapsed() ? 'Ouvrir eBankBot sur Telegram' : 'Ouvrir la messagerie eBankBot Telegram'"
+            aria-label="Ouvrir eBankBot sur Telegram">
       <div class="eb-sidebar-card-glow"></div>
       <i class="bi bi-telegram fs-4"></i>
       <div class="eb-sidebar-card-text fw-semibold mt-2">eBankBot sur Telegram</div>
       <div class="eb-sidebar-card-text small opacity-75">Déposez et suivez vos crédits depuis le chatbot (MCP).</div>
-    </div>
+    </button>
 
     <div class="eb-user">
       <div class="avatar avatar-sm">{{ initials() }}</div>
@@ -92,6 +94,11 @@
     </main>
   </div>
 </div>
+
+<!-- Modale centrée eBankBot Telegram (synchronisée MCP) -->
+@if (telegramModalOpen()) {
+  <app-telegram-modal (closed)="telegramModalOpen.set(false)" />
+}
 
 <!-- Centre de notifications & alertes (tiroir latéral) -->
 @if (notifCenter.drawerOpen()) {
