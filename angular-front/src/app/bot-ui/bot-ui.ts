@@ -1,12 +1,12 @@
-import { ChangeDetectorRef, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { AsyncPipe, DatePipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import {
   HttpClient,
   HttpDownloadProgressEvent,
   HttpEventType,
 } from '@angular/common/http';
-import { Observable, map, tap } from 'rxjs';
+import { Subscription } from 'rxjs';
 import { LoadingService } from '../services/loading';
 import { MarkdownComponent } from 'ngx-markdown';
 import { Account } from '../model/account.model';
@@ -21,17 +21,21 @@ export interface ChatExchange {
 @Component({
   selector: 'app-bot-ui',
   standalone: true,
-  imports: [FormsModule, AsyncPipe, DatePipe, MarkdownComponent],
+  imports: [FormsModule, DatePipe, MarkdownComponent],
   templateUrl: './bot-ui.html',
   styleUrl: './bot-ui.css',
 })
-export class BotUi implements OnInit {
+export class BotUi implements OnInit, OnDestroy {
   query: string = '';
   lastAskedQuery = signal<string>('');
+  currentAnswer = signal<string>('');
+  isStreaming = signal<boolean>(false);
+  chatError = signal<string>('');
+
   http = inject(HttpClient);
   private cdr = inject(ChangeDetectorRef);
-  response$!: Observable<any>;
   public loadService = inject(LoadingService);
+  private activeSub: Subscription | null = null;
 
   sampleAccountId1 = signal<string>('<UUID_COMPTE>');
   sampleAccountId2 = signal<string>('<UUID_DESTINATAIRE>');
@@ -59,68 +63,76 @@ export class BotUi implements OnInit {
             this.sampleAccountId2.set(accs[1].id);
           }
         },
+        error: () => {},
       });
   }
 
-  askAgent() {
-    if (!this.query.trim()) return;
-    const userPrompt = this.query.trim();
-    this.lastAskedQuery.set(userPrompt);
+  ngOnDestroy(): void {
+    this.activeSub?.unsubscribe();
+  }
 
-    this.response$ = this.http
-      .get(`${API_BASE}/EBANK-BOT/chat?query=` + userPrompt, {
-        responseType: 'text',
-      })
-      .pipe(
-        tap((body) => {
-          this.exchanges.update((list) => [
-            ...list,
-            { question: userPrompt, answer: body, timestamp: new Date() },
-          ]);
-        })
-      );
+  askAgent() {
+    this.askAgentStream();
   }
 
   askAgentStream() {
     if (!this.query.trim()) return;
     const userPrompt = this.query.trim();
-    this.lastAskedQuery.set(userPrompt);
+    this.activeSub?.unsubscribe();
 
-    this.response$ = this.http
-      .get(`${API_BASE}/EBANK-BOT/chatStream?query=` + userPrompt, {
+    this.lastAskedQuery.set(userPrompt);
+    this.currentAnswer.set('');
+    this.chatError.set('');
+    this.isStreaming.set(true);
+
+    const url = `${API_BASE}/EBANK-BOT/chatStream?query=${encodeURIComponent(userPrompt)}`;
+    let finalBody = '';
+
+    this.activeSub = this.http
+      .get(url, {
         responseType: 'text',
         observe: 'events',
         reportProgress: true,
       })
-      .pipe(
-        tap((event) => {
-          if (event.type === HttpEventType.Response && event.body) {
-            this.exchanges.update((list) => [
-              ...list,
-              {
-                question: userPrompt,
-                answer: event.body || '',
-                timestamp: new Date(),
-              },
-            ]);
+      .subscribe({
+        next: (event) => {
+          if (event.type === HttpEventType.DownloadProgress) {
+            const partial = (event as HttpDownloadProgressEvent).partialText ?? '';
+            if (partial) {
+              finalBody = partial;
+              this.currentAnswer.set(partial);
+            }
+          } else if (event.type === HttpEventType.Response) {
+            const body = event.body ?? finalBody;
+            this.currentAnswer.set(body);
+            this.isStreaming.set(false);
+            if (body) {
+              this.exchanges.update((list) => [
+                ...list,
+                { question: userPrompt, answer: body, timestamp: new Date() },
+              ]);
+            }
           }
-        }),
-        map((event) => {
-          switch (event.type) {
-            case HttpEventType.Sent:
-              return { type: 'Sent' };
-            case HttpEventType.DownloadProgress:
-              return {
-                type: 'Response',
-                content: (event as HttpDownloadProgressEvent).partialText,
-              };
-            case HttpEventType.Response:
-              return { type: 'Response', content: event.body };
-            default:
-              return { type: 'Other' };
+        },
+        error: (err) => {
+          this.isStreaming.set(false);
+          const status = err?.status;
+          if (status === 0 || status === 503 || status === 404) {
+            this.chatError.set(
+              "Le service ebank-bot n'est pas joignable via la Gateway. Vérifiez qu'EBANK-BOT est bien UP dans Eureka (http://localhost:8761)."
+            );
+          } else {
+            this.chatError.set(
+              err?.error?.message ||
+                err?.message ||
+                "Erreur lors de la génération de la réponse (vérifiez que ebank-bot et Ollama sont démarrés)."
+            );
           }
-        })
-      );
+        },
+        complete: () => {
+          this.isStreaming.set(false);
+        },
+      });
   }
 
   usePrompt(promptText: string) {
@@ -131,6 +143,9 @@ export class BotUi implements OnInit {
 
   clearHistory(): void {
     this.exchanges.set([]);
+    this.currentAnswer.set('');
+    this.lastAskedQuery.set('');
+    this.chatError.set('');
   }
 
   toggleVoiceInput(): void {

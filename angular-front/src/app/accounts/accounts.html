@@ -12,153 +12,165 @@
     </div>
   }
 
-  <div class="row g-4" [class.d-print-none]="historyAccount() !== null">
-    <!-- Colonne Gauche : Création de Compte & Opérations Bancaires -->
-    <div class="col-lg-4">
-      <!-- Carte Ouverture de Compte -->
-      <div class="card shadow-sm border-0 mb-4">
-        <div class="card-header bg-primary text-white fw-semibold">
-          <i class="bi bi-plus-circle me-2"></i>Ouvrir un Nouveau Compte
-        </div>
-        <div class="card-body">
-          <div class="mb-3">
-            <label for="newAccCust" class="form-label fw-medium">Client titulaire</label>
-            <select
-              id="newAccCust"
-              name="newAccCust"
-              [(ngModel)]="newAccountCustomerId"
-              class="form-select"
-            >
-              @for (c of customers(); track c.id) {
-                <option [ngValue]="c.id">#{{ c.id }} - {{ c.name }} ({{ c.email }})</option>
-              }
-            </select>
-          </div>
-
-          <div class="mb-3">
-            <label for="newAccType" class="form-label fw-medium">Type de compte</label>
-            <select
-              id="newAccType"
-              name="newAccType"
-              [(ngModel)]="newAccountType"
-              class="form-select"
-            >
-              <option value="CURRENT-ACCOUNT">Compte Courant (CURRENT-ACCOUNT)</option>
-              <option value="SAVING-ACCOUNT">Compte d'Épargne (SAVING-ACCOUNT)</option>
-            </select>
-          </div>
-
-          <div class="mb-3">
-            <label for="newAccBal" class="form-label fw-medium">Solde initial (MAD)</label>
-            <input
-              id="newAccBal"
-              name="newAccBal"
-              [(ngModel)]="newAccountBalance"
-              type="number"
-              min="0"
-              class="form-control"
-            >
-          </div>
-
-          <button (click)="createAccount()" class="btn btn-primary w-100">
-            <i class="bi bi-wallet2 me-1"></i> Créer le compte
-          </button>
-        </div>
-      </div>
-
-      <!-- Carte Opérations Bancaires (Dépôt / Retrait / Virement) -->
-      <div class="card shadow-sm border-0">
-        <div class="card-header bg-success text-white fw-semibold">
-          <i class="bi bi-arrow-left-right me-2"></i>Opérations Bancaires
-        </div>
-        <div class="card-body">
-          <div class="btn-group w-100 mb-3" role="group">
-            <button
-              type="button"
-              class="btn btn-sm"
-              [class.btn-success]="operationType === 'CREDIT'"
-              [class.btn-outline-success]="operationType !== 'CREDIT'"
-              (click)="operationType = 'CREDIT'"
-            >
-              <i class="bi bi-arrow-down-circle me-1"></i>Dépôt
-            </button>
-            <button
-              type="button"
-              class="btn btn-sm"
-              [class.btn-warning]="operationType === 'DEBIT'"
-              [class.btn-outline-warning]="operationType !== 'DEBIT'"
-              (click)="operationType = 'DEBIT'"
-            >
-              <i class="bi bi-arrow-up-circle me-1"></i>Retrait
-            </button>
-            <button
-              type="button"
-              class="btn btn-sm"
-              [class.btn-info]="operationType === 'TRANSFER'"
-              [class.btn-outline-info]="operationType !== 'TRANSFER'"
-              (click)="operationType = 'TRANSFER'"
-            >
-              <i class="bi bi-send me-1"></i>Virement
-            </button>
-          </div>
-
-          <div class="mb-3">
-            <label for="opSourceAcc" class="form-label fw-medium">
-              {{ operationType === 'TRANSFER' ? 'Compte Source' : 'Compte Cible' }}
-            </label>
-            <select
-              id="opSourceAcc"
-              name="opSourceAcc"
-              [(ngModel)]="selectedAccountId"
-              class="form-select form-select-sm"
-            >
-              @for (acc of accounts(); track acc.id) {
-                <option [value]="acc.id">
-                  {{ acc.id?.substring(0, 8) }}... | {{ acc.customer?.name || ('Client #' + acc.customerId) }} ({{ acc.balance | number:'1.2-2' }} MAD)
-                </option>
-              }
-            </select>
-          </div>
-
-          @if (operationType === 'TRANSFER') {
-            <div class="mb-3">
-              <label for="opDestAcc" class="form-label fw-medium">Compte Destinataire</label>
-              <select
-                id="opDestAcc"
-                name="opDestAcc"
-                [(ngModel)]="destinationAccountId"
-                class="form-select form-select-sm"
-              >
-                @for (acc of accounts(); track acc.id) {
-                  <option [value]="acc.id">
-                    {{ acc.id?.substring(0, 8) }}... | {{ acc.customer?.name || ('Client #' + acc.customerId) }} ({{ acc.balance | number:'1.2-2' }} MAD)
-                  </option>
-                }
-              </select>
+  <div class="d-flex flex-column gap-4" [class.d-print-none]="historyAccount() !== null">
+    <!-- Formulaires fixés en haut l'un à côté de l'autre -->
+    <div class="eb-sticky-forms">
+      <div class="row g-3 align-items-stretch">
+        <!-- Carte Ouverture de Compte -->
+        <div class="col-lg-6">
+          <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-primary text-white fw-semibold py-2">
+              <i class="bi bi-plus-circle me-2"></i>Ouvrir un Nouveau Compte
             </div>
-          }
+            <div class="card-body py-3 d-flex flex-column justify-content-between">
+              <div class="row g-2 mb-3">
+                <div class="col-12">
+                  <label for="newAccCust" class="form-label fw-medium mb-1 small">Client titulaire</label>
+                  <select
+                    id="newAccCust"
+                    name="newAccCust"
+                    [(ngModel)]="newAccountCustomerId"
+                    class="form-select form-select-sm"
+                  >
+                    @for (c of customers(); track c.id) {
+                      <option [ngValue]="c.id">#{{ c.id }} - {{ c.name }} ({{ c.email }})</option>
+                    }
+                  </select>
+                </div>
 
-          <div class="mb-3">
-            <label for="opAmount" class="form-label fw-medium">Montant (MAD)</label>
-            <input
-              id="opAmount"
-              name="opAmount"
-              [(ngModel)]="operationAmount"
-              type="number"
-              min="1"
-              class="form-control"
-            >
+                <div class="col-sm-7">
+                  <label for="newAccType" class="form-label fw-medium mb-1 small">Type de compte</label>
+                  <select
+                    id="newAccType"
+                    name="newAccType"
+                    [(ngModel)]="newAccountType"
+                    class="form-select form-select-sm"
+                  >
+                    <option value="CURRENT-ACCOUNT">Compte Courant (CURRENT-ACCOUNT)</option>
+                    <option value="SAVING-ACCOUNT">Compte d'Épargne (SAVING-ACCOUNT)</option>
+                  </select>
+                </div>
+
+                <div class="col-sm-5">
+                  <label for="newAccBal" class="form-label fw-medium mb-1 small">Solde initial (MAD)</label>
+                  <input
+                    id="newAccBal"
+                    name="newAccBal"
+                    [(ngModel)]="newAccountBalance"
+                    type="number"
+                    min="0"
+                    class="form-control form-control-sm"
+                  >
+                </div>
+              </div>
+
+              <button (click)="createAccount()" class="btn btn-primary btn-sm w-100 py-2">
+                <i class="bi bi-wallet2 me-1"></i> Créer le compte
+              </button>
+            </div>
           </div>
+        </div>
 
-          <button (click)="executeOperation()" class="btn btn-success w-100">
-            <i class="bi bi-check2-all me-1"></i> Valider l'opération
-          </button>
+        <!-- Carte Opérations Bancaires (Dépôt / Retrait / Virement) -->
+        <div class="col-lg-6">
+          <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-success text-white fw-semibold py-2">
+              <i class="bi bi-arrow-left-right me-2"></i>Opérations Bancaires
+            </div>
+            <div class="card-body py-3 d-flex flex-column justify-content-between">
+              <div>
+                <div class="btn-group w-100 mb-2" role="group">
+                  <button
+                    type="button"
+                    class="btn btn-sm"
+                    [class.btn-success]="operationType === 'CREDIT'"
+                    [class.btn-outline-success]="operationType !== 'CREDIT'"
+                    (click)="operationType = 'CREDIT'"
+                  >
+                    <i class="bi bi-arrow-down-circle me-1"></i>Dépôt
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-sm"
+                    [class.btn-warning]="operationType === 'DEBIT'"
+                    [class.btn-outline-warning]="operationType !== 'DEBIT'"
+                    (click)="operationType = 'DEBIT'"
+                  >
+                    <i class="bi bi-arrow-up-circle me-1"></i>Retrait
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-sm"
+                    [class.btn-info]="operationType === 'TRANSFER'"
+                    [class.btn-outline-info]="operationType !== 'TRANSFER'"
+                    (click)="operationType = 'TRANSFER'"
+                  >
+                    <i class="bi bi-send me-1"></i>Virement
+                  </button>
+                </div>
+
+                <div class="row g-2 mb-3">
+                  <div [class]="operationType === 'TRANSFER' ? 'col-sm-6' : 'col-sm-7'">
+                    <label for="opSourceAcc" class="form-label fw-medium mb-1 small">
+                      {{ operationType === 'TRANSFER' ? 'Compte Source' : 'Compte Cible' }}
+                    </label>
+                    <select
+                      id="opSourceAcc"
+                      name="opSourceAcc"
+                      [(ngModel)]="selectedAccountId"
+                      class="form-select form-select-sm"
+                    >
+                      @for (acc of accounts(); track acc.id) {
+                        <option [value]="acc.id">
+                          {{ acc.id?.substring(0, 8) }}... | {{ acc.customer?.name || ('Client #' + acc.customerId) }} ({{ acc.balance | number:'1.2-2' }} MAD)
+                        </option>
+                      }
+                    </select>
+                  </div>
+
+                  @if (operationType === 'TRANSFER') {
+                    <div class="col-sm-6">
+                      <label for="opDestAcc" class="form-label fw-medium mb-1 small">Compte Destinataire</label>
+                      <select
+                        id="opDestAcc"
+                        name="opDestAcc"
+                        [(ngModel)]="destinationAccountId"
+                        class="form-select form-select-sm"
+                      >
+                        @for (acc of accounts(); track acc.id) {
+                          <option [value]="acc.id">
+                            {{ acc.id?.substring(0, 8) }}... | {{ acc.customer?.name || ('Client #' + acc.customerId) }} ({{ acc.balance | number:'1.2-2' }} MAD)
+                          </option>
+                        }
+                      </select>
+                    </div>
+                  }
+
+                  <div [class]="operationType === 'TRANSFER' ? 'col-12' : 'col-sm-5'">
+                    <label for="opAmount" class="form-label fw-medium mb-1 small">Montant (MAD)</label>
+                    <input
+                      id="opAmount"
+                      name="opAmount"
+                      [(ngModel)]="operationAmount"
+                      type="number"
+                      min="1"
+                      class="form-control form-control-sm"
+                    >
+                  </div>
+                </div>
+              </div>
+
+              <button (click)="executeOperation()" class="btn btn-success btn-sm w-100 py-2">
+                <i class="bi bi-check2-all me-1"></i> Valider l'opération
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
 
-    <!-- Colonne Droite : Tableau des Comptes -->
-    <div class="col-lg-8">
+    <!-- Tableau des Comptes en bas sur toute la largeur -->
+    <div>
       <div class="card shadow-sm border-0">
         <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
           <span class="fw-semibold">

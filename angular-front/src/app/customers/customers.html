@@ -1,48 +1,52 @@
 <div class="container-fluid p-4">
-  <div class="row g-4">
-    <!-- Formulaire d'ajout de client -->
-    <div class="col-lg-4">
+  <div class="d-flex flex-column gap-4">
+    <!-- Formulaire d'ajout de client fixé en haut -->
+    <div class="eb-sticky-top">
       <div class="card shadow-sm border-0">
-        <div class="card-header bg-primary text-white fw-semibold">
+        <div class="card-header bg-primary text-white fw-semibold py-2">
           <i class="bi bi-person-plus-fill me-2"></i>Nouveau Client
         </div>
-        <div class="card-body">
-          <div class="mb-3">
-            <label for="custName" class="form-label fw-medium">Nom complet</label>
-            <input
-              id="custName"
-              name="custName"
-              [(ngModel)]="newCustomerName"
-              type="text"
-              class="form-control"
-              placeholder="Ex: Youssef Alami"
-            >
+        <div class="card-body py-3">
+          <div class="row g-3 align-items-end">
+            <div class="col-md-5">
+              <label for="custName" class="form-label fw-medium mb-1">Nom complet</label>
+              <input
+                id="custName"
+                name="custName"
+                [(ngModel)]="newCustomerName"
+                type="text"
+                class="form-control"
+                placeholder="Ex: Youssef Alami"
+              >
+            </div>
+            <div class="col-md-5">
+              <label for="custEmail" class="form-label fw-medium mb-1">Adresse Email</label>
+              <input
+                id="custEmail"
+                name="custEmail"
+                [(ngModel)]="newCustomerEmail"
+                (keyup.enter)="addCustomer()"
+                type="email"
+                class="form-control"
+                placeholder="Ex: youssef@gmail.com"
+              >
+            </div>
+            <div class="col-md-2">
+              <button
+                (click)="addCustomer()"
+                [disabled]="!newCustomerName.trim() || !newCustomerEmail.trim()"
+                class="btn btn-primary w-100"
+              >
+                <i class="bi bi-check2-circle me-1"></i>Enregistrer
+              </button>
+            </div>
           </div>
-          <div class="mb-3">
-            <label for="custEmail" class="form-label fw-medium">Adresse Email</label>
-            <input
-              id="custEmail"
-              name="custEmail"
-              [(ngModel)]="newCustomerEmail"
-              (keyup.enter)="addCustomer()"
-              type="email"
-              class="form-control"
-              placeholder="Ex: youssef@gmail.com"
-            >
-          </div>
-          <button
-            (click)="addCustomer()"
-            [disabled]="!newCustomerName.trim() || !newCustomerEmail.trim()"
-            class="btn btn-primary w-100"
-          >
-            <i class="bi bi-check2-circle me-1"></i>Enregistrer le client
-          </button>
         </div>
       </div>
     </div>
 
-    <!-- Liste et recherche des clients -->
-    <div class="col-lg-8">
+    <!-- Liste et recherche des clients juste en bas -->
+    <div>
       <div class="card shadow-sm border-0">
         <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
           <span class="fw-semibold">

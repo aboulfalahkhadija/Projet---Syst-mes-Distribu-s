@@ -1,0 +1,9 @@
+@media (min-width: 992px) {
+  .eb-sticky-forms {
+    position: sticky;
+    top: 68px;
+    z-index: 20;
+    background: var(--eb-bg);
+    padding-bottom: .25rem;
+  }
+}

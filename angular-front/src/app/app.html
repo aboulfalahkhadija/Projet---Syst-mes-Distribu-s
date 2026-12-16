@@ -1,25 +1,30 @@
 <a class="skip-link" href="#main">Aller au contenu</a>
 
-<div class="eb-shell" [class.sidebar-open]="sidebarOpen()">
+<div class="eb-shell" [class.sidebar-open]="sidebarOpen()" [class.sidebar-collapsed]="sidebarCollapsed()">
   <!-- Barre latérale -->
   <aside class="eb-sidebar" aria-label="Navigation principale">
-    <a class="eb-brand" routerLink="/home">
+    <button type="button" class="eb-brand" (click)="toggleSidebarCollapse()"
+            [attr.aria-expanded]="!sidebarCollapsed()"
+            [title]="sidebarCollapsed() ? 'Ouvrir le menu' : 'Réduire le menu'">
       <span class="eb-logo" aria-hidden="true">
         <img src="logo-ebankbot-icon.png" alt="" width="30" height="30">
       </span>
-      <span>
+      <span class="eb-brand-text">
         <span class="eb-brand-name">eBank<span class="eb-brand-bot">Bot</span></span>
         <span class="eb-brand-tag">Digital banking</span>
       </span>
-    </a>
+    </button>
 
     <nav class="eb-nav">
-      @for (section of sections(); track section.title) {
-        <div class="eb-nav-title">{{ section.title }}</div>
+      @for (section of sections(); track section.title || 'main') {
+        @if (section.title) {
+          <div class="eb-nav-title">{{ section.title }}</div>
+        }
         @for (item of section.items; track item.link) {
-          <a class="eb-nav-link" [routerLink]="item.link" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: false }">
+          <a class="eb-nav-link" [routerLink]="item.link" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: false }"
+             [title]="sidebarCollapsed() ? item.label : null" [attr.aria-label]="item.label">
             <i class="bi {{ item.icon }}" aria-hidden="true"></i>
-            <span>{{ item.label }}</span>
+            <span class="eb-nav-label">{{ item.label }}</span>
             @if (item.badge && item.badge() > 0) {
               <span class="eb-nav-badge" [attr.aria-label]="item.badge() + ' notifications non lues'">{{ item.badge() }}</span>
             }
@@ -28,11 +33,11 @@
       }
     </nav>
 
-    <div class="eb-sidebar-card">
+    <div class="eb-sidebar-card" [title]="sidebarCollapsed() ? 'eBankBot sur Telegram' : null">
       <div class="eb-sidebar-card-glow"></div>
       <i class="bi bi-telegram fs-4"></i>
-      <div class="fw-semibold mt-2">eBankBot sur Telegram</div>
-      <div class="small opacity-75">Déposez et suivez vos crédits depuis le chatbot (MCP).</div>
+      <div class="eb-sidebar-card-text fw-semibold mt-2">eBankBot sur Telegram</div>
+      <div class="eb-sidebar-card-text small opacity-75">Déposez et suivez vos crédits depuis le chatbot (MCP).</div>
     </div>
 
     <div class="eb-user">

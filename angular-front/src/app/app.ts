@@ -26,7 +26,12 @@ export class App implements OnInit {
   pageTitle = signal('Vue d’ensemble');
   pageSection = signal('Banque');
   sidebarOpen = signal(false);
+  sidebarCollapsed = signal(false);
   routeKey = signal(0);
+
+  toggleSidebarCollapse(): void {
+    this.sidebarCollapsed.update((v) => !v);
+  }
 
   initials = computed(() => {
     const parts = this.auth.fullName.split(' ').filter(Boolean);
@@ -36,7 +41,7 @@ export class App implements OnInit {
   sections = computed<NavSection[]>(() => {
     const s: NavSection[] = [
       {
-        title: 'Banque',
+        title: '',
         items: [
           { label: 'Vue d’ensemble', icon: 'bi-grid-1x2', link: '/home' },
           { label: 'Clients', icon: 'bi-people', link: '/customers' },

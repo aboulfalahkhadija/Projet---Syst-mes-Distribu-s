@@ -16,7 +16,7 @@
 
     <div
       class="card-body bg-body border-bottom shadow-sm"
-      style="position: sticky; top: 0; z-index: 1020;"
+      style="position: sticky; top: 68px; z-index: 20;"
     >
       <!-- Barre de saisie + Bouton Effacer texte + Microphone + Bouton Recherche + Spinner -->
       <div class="d-flex align-items-center gap-2">
@@ -107,17 +107,32 @@
           </div>
         </div>
       }
-      @if (response$ | async ; as resp){
-        @if (resp.type=='Response'){
-          <div class="p-3 rounded border bg-body-tertiary">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-              <span class="small text-primary fw-bold">
-                <i class="bi bi-stars me-1"></i>Réponse à : « {{ lastAskedQuery() }} »
-              </span>
-            </div>
-            <markdown [data]="resp.content"></markdown>
+      @if (chatError()) {
+        <div class="alert alert-danger d-flex align-items-center gap-2 mb-3" role="alert">
+          <i class="bi bi-exclamation-triangle-fill"></i>
+          <span>{{ chatError() }}</span>
+        </div>
+      }
+      @if (isStreaming() && !currentAnswer()) {
+        <div class="p-3 rounded border bg-body-tertiary d-flex align-items-center gap-2 text-muted">
+          <div class="spinner-border spinner-border-sm text-primary" role="status">
+            <span class="visually-hidden">Chargement...</span>
           </div>
-        }
+          <span>L'assistant interroge les microservices MCP pour : « {{ lastAskedQuery() }} »...</span>
+        </div>
+      }
+      @if (currentAnswer()) {
+        <div class="p-3 rounded border bg-body-tertiary">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="small text-primary fw-bold">
+              <i class="bi bi-stars me-1"></i>Réponse à : « {{ lastAskedQuery() }} »
+            </span>
+            @if (isStreaming()) {
+              <span class="badge bg-primary-subtle text-primary">Streaming…</span>
+            }
+          </div>
+          <markdown [data]="currentAnswer()"></markdown>
+        </div>
       }
 
       <!-- Historique des échanges précédents (du plus récent au plus ancien, sans doublon) -->
