@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { Account, AccountOperation, Customer } from '../model/account.model';
 import { LoadingService } from '../services/loading';
+import { ToastService } from '../services/toast';
 
 import { API_BASE } from '../config';
 @Component({
@@ -18,6 +19,7 @@ export class Accounts implements OnInit {
   private http = inject(HttpClient);
   private route = inject(ActivatedRoute);
   public loadService = inject(LoadingService);
+  private toast = inject(ToastService);
 
   accounts = signal<Account[]>([]);
   customers = signal<Customer[]>([]);
@@ -147,15 +149,16 @@ export class Accounts implements OnInit {
       .post<Account>(`${API_BASE}/EBANK-SERVICE/accounts`, payload)
       .subscribe({
         next: (saved) => {
-          this.successMessage.set(
-            `Nouveau compte créé avec succès (${saved.id?.substring(0, 8)}...) !`
-          );
+          const msg = `Nouveau compte créé avec succès (${saved.id?.substring(0, 8)}...) !`;
+          this.successMessage.set(msg);
+          this.toast.success('Nouveau compte ouvert', msg, { category: 'BANK', link: '/accounts' });
           this.loadData();
         },
-        error: (err) =>
-          this.errorMessage.set(
-            err.error?.message || err.message || 'Impossible de créer le compte.'
-          ),
+        error: (err) => {
+          const msg = err.error?.message || err.message || 'Impossible de créer le compte.';
+          this.errorMessage.set(msg);
+          this.toast.error('Erreur ouverture de compte', msg, { category: 'ALERT', link: '/accounts' });
+        },
       });
   }
 
@@ -172,15 +175,16 @@ export class Accounts implements OnInit {
         )
         .subscribe({
           next: (updated) => {
-            this.successMessage.set(
-              `Dépôt de ${this.operationAmount} MAD effectué. Nouveau solde : ${updated.balance?.toFixed(2)} MAD`
-            );
+            const msg = `Dépôt de ${this.operationAmount} MAD effectué. Nouveau solde : ${updated.balance?.toFixed(2)} MAD`;
+            this.successMessage.set(msg);
+            this.toast.success('Dépôt effectué', msg, { category: 'BANK', link: '/accounts' });
             this.loadData();
           },
-          error: (err) =>
-            this.errorMessage.set(
-              err.error?.message || err.message || 'Erreur lors du dépôt.'
-            ),
+          error: (err) => {
+            const msg = err.error?.message || err.message || 'Erreur lors du dépôt.';
+            this.errorMessage.set(msg);
+            this.toast.error('Échec du dépôt', msg, { category: 'ALERT', link: '/accounts' });
+          },
         });
     } else if (this.operationType === 'DEBIT') {
       this.http
@@ -190,17 +194,16 @@ export class Accounts implements OnInit {
         )
         .subscribe({
           next: (updated) => {
-            this.successMessage.set(
-              `Retrait de ${this.operationAmount} MAD effectué. Nouveau solde : ${updated.balance?.toFixed(2)} MAD`
-            );
+            const msg = `Retrait de ${this.operationAmount} MAD effectué. Nouveau solde : ${updated.balance?.toFixed(2)} MAD`;
+            this.successMessage.set(msg);
+            this.toast.success('Retrait effectué', msg, { category: 'BANK', link: '/accounts' });
             this.loadData();
           },
-          error: (err) =>
-            this.errorMessage.set(
-              err.error?.message ||
-                err.message ||
-                'Solde insuffisant ou erreur lors du retrait.'
-            ),
+          error: (err) => {
+            const msg = err.error?.message || err.message || 'Solde insuffisant ou erreur lors du retrait.';
+            this.errorMessage.set(msg);
+            this.toast.error('Échec du retrait', msg, { category: 'ALERT', link: '/accounts' });
+          },
         });
     } else if (this.operationType === 'TRANSFER') {
       if (
@@ -220,15 +223,16 @@ export class Accounts implements OnInit {
         })
         .subscribe({
           next: () => {
-            this.successMessage.set(
-              `Virement de ${this.operationAmount} MAD effectué avec succès !`
-            );
+            const msg = `Virement de ${this.operationAmount} MAD effectué avec succès !`;
+            this.successMessage.set(msg);
+            this.toast.success('Virement effectué', msg, { category: 'BANK', link: '/accounts' });
             this.loadData();
           },
-          error: (err) =>
-            this.errorMessage.set(
-              err.error?.message || err.message || 'Erreur lors du virement.'
-            ),
+          error: (err) => {
+            const msg = err.error?.message || err.message || 'Erreur lors du virement.';
+            this.errorMessage.set(msg);
+            this.toast.error('Échec du virement', msg, { category: 'ALERT', link: '/accounts' });
+          },
         });
     }
   }
@@ -269,18 +273,17 @@ export class Accounts implements OnInit {
       )
       .subscribe({
         next: (updated) => {
-          this.successMessage.set(
-            `${label} rapide de ${this.quickOpAmount} MAD effectué sur le compte ${accountId.substring(0, 8)}... (Nouveau solde : ${updated.balance?.toFixed(2)} MAD)`
-          );
+          const msg = `${label} rapide de ${this.quickOpAmount} MAD effectué sur le compte ${accountId.substring(0, 8)}... (Nouveau solde : ${updated.balance?.toFixed(2)} MAD)`;
+          this.successMessage.set(msg);
+          this.toast.success(`${label} rapide effectué`, msg, { category: 'BANK', link: '/accounts' });
           this.quickOpAccountId.set(null);
           this.loadData();
         },
-        error: (err) =>
-          this.errorMessage.set(
-            err.error?.message ||
-              err.message ||
-              `Erreur lors du ${label.toLowerCase()} (vérifiez le solde ou redémarrez ebank-service).`
-          ),
+        error: (err) => {
+          const msg = err.error?.message || err.message || `Erreur lors du ${label.toLowerCase()} (vérifiez le solde ou redémarrez ebank-service).`;
+          this.errorMessage.set(msg);
+          this.toast.error(`Échec du ${label.toLowerCase()}`, msg, { category: 'ALERT', link: '/accounts' });
+        },
       });
   }
 
@@ -338,12 +341,15 @@ export class Accounts implements OnInit {
       .subscribe({
         next: () => {
           this.accounts.update((list) => list.filter((a) => a.id !== accountId));
-          this.successMessage.set(`Compte ${accountId.substring(0, 8)}... supprimé.`);
+          const msg = `Compte ${accountId.substring(0, 8)}... supprimé.`;
+          this.successMessage.set(msg);
+          this.toast.warning('Compte supprimé', msg, { category: 'BANK', link: '/accounts' });
         },
-        error: (err) =>
-          this.errorMessage.set(
-            err.message || 'Erreur lors de la suppression du compte.'
-          ),
+        error: (err) => {
+          const msg = err.message || 'Erreur lors de la suppression du compte.';
+          this.errorMessage.set(msg);
+          this.toast.error('Erreur suppression compte', msg, { category: 'ALERT', link: '/accounts' });
+        },
       });
   }
 

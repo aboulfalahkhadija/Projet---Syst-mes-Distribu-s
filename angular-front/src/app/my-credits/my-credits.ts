@@ -5,6 +5,7 @@ import { forkJoin } from 'rxjs';
 import { CreditApi } from '../services/credit';
 import { ToastService } from '../services/toast';
 import { AuthService } from '../services/auth';
+import { NotificationCenterService } from '../services/notification-center';
 import { AppNotification, CreditRequest, LinkCode, LinkStatus, STATUS_LABELS, errorMessage } from '../model/credit.model';
 import { CountUp } from '../shared/count-up';
 
@@ -22,6 +23,7 @@ export class MyCredits implements OnInit, OnDestroy {
   private api = inject(CreditApi);
   private toast = inject(ToastService);
   protected auth = inject(AuthService);
+  private notifCenter = inject(NotificationCenterService);
 
   requests = signal<CreditRequest[]>([]);
   notifications = signal<AppNotification[]>([]);
@@ -101,13 +103,14 @@ export class MyCredits implements OnInit, OnDestroy {
 
   markRead(n: AppNotification): void {
     if (n.readAt) return;
-    this.api.markRead(n.id).subscribe((updated) =>
-      this.notifications.update((list) => list.map((x) => (x.id === updated.id ? updated : x)))
-    );
+    this.api.markRead(n.id).subscribe((updated) => {
+      this.notifications.update((list) => list.map((x) => (x.id === updated.id ? updated : x)));
+      this.notifCenter.sync();
+    });
   }
 
   markAllRead(): void {
     const ids = this.notifications().filter((n) => !n.readAt).map((n) => this.api.markRead(n.id));
-    if (ids.length) forkJoin(ids).subscribe(() => this.refresh());
+    if (ids.length) forkJoin(ids).subscribe(() => { this.refresh(); this.notifCenter.sync(); });
   }
 }

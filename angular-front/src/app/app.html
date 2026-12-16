@@ -68,12 +68,16 @@
       </div>
       <div class="ms-auto d-flex align-items-center gap-2">
         <span class="eb-env d-none d-md-inline-flex"><span class="eb-env-dot"></span>Spring Cloud · Kafka · MCP · Keycloak</span>
-        @if (auth.isClient) {
-          <a class="btn btn-icon btn-ghost position-relative" routerLink="/credit/mine" aria-label="Notifications">
-            <i class="bi bi-bell fs-5"></i>
-            @if (unread() > 0) { <span class="eb-dot-badge">{{ unread() }}</span> }
-          </a>
-        }
+        <button type="button" class="btn btn-icon btn-ghost position-relative"
+                (click)="notifCenter.toggleDrawer()"
+                [attr.aria-expanded]="notifCenter.drawerOpen()"
+                aria-label="Centre de notifications et alertes"
+                title="Centre de notifications et alertes">
+          <i class="bi bi-bell fs-5"></i>
+          @if (notifCenter.unreadCount() > 0) {
+            <span class="eb-dot-badge">{{ notifCenter.unreadCount() > 99 ? '99+' : notifCenter.unreadCount() }}</span>
+          }
+        </button>
         <button class="btn btn-icon btn-ghost eb-theme-toggle" (click)="theme.toggle()"
                 [attr.aria-label]="theme.theme() === 'dark' ? 'Activer le thème clair' : 'Activer le thème sombre'">
           <i class="bi" [class.bi-sun]="theme.theme() === 'dark'" [class.bi-moon-stars]="theme.theme() === 'light'"></i>
@@ -89,11 +93,126 @@
   </div>
 </div>
 
+<!-- Centre de notifications & alertes (tiroir latéral) -->
+@if (notifCenter.drawerOpen()) {
+  <div class="eb-notif-backdrop" (click)="notifCenter.closeDrawer()" aria-hidden="true"></div>
+  <aside class="eb-notif-drawer" role="dialog" aria-label="Centre de notifications et alertes">
+    <div class="eb-notif-head">
+      <div>
+        <div class="d-flex align-items-center gap-2">
+          <i class="bi bi-bell-fill text-primary"></i>
+          <h2 class="h6 fw-bold mb-0">Notifications &amp; Alertes</h2>
+          @if (notifCenter.unreadCount() > 0) {
+            <span class="badge bg-danger rounded-pill">{{ notifCenter.unreadCount() }}</span>
+          }
+        </div>
+        <div class="small text-muted">Décisions Kafka, opérations bancaires et alertes système</div>
+      </div>
+      <div class="d-flex align-items-center gap-1">
+        <button type="button" class="btn btn-icon btn-ghost btn-sm" (click)="notifCenter.sync()"
+                [disabled]="notifCenter.syncing()" title="Actualiser" aria-label="Actualiser">
+          <i class="bi bi-arrow-clockwise" [class.spin]="notifCenter.syncing()"></i>
+        </button>
+        <button type="button" class="btn btn-icon btn-ghost btn-sm" (click)="notifCenter.closeDrawer()"
+                title="Fermer" aria-label="Fermer">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="eb-notif-toolbar">
+      <div class="eb-notif-filters" role="tablist" aria-label="Filtrer les notifications">
+        @for (f of notifFilters; track f.key) {
+          <button type="button" role="tab"
+                  class="eb-notif-pill"
+                  [class.active]="notifCenter.filter() === f.key"
+                  [attr.aria-selected]="notifCenter.filter() === f.key"
+                  (click)="notifCenter.filter.set(f.key)">
+            {{ f.label }}
+            <span class="eb-notif-pill-count">{{ notifCenter.countFor(f.key) }}</span>
+          </button>
+        }
+      </div>
+      @if (notifCenter.unreadCount() > 0) {
+        <button type="button" class="btn btn-sm btn-link text-decoration-none px-1 py-0"
+                (click)="notifCenter.markAllRead()">
+          <i class="bi bi-check2-all me-1"></i>Tout marquer comme lu
+        </button>
+      }
+    </div>
+
+    <div class="eb-notif-body">
+      @for (n of notifCenter.filtered(); track n.id) {
+        <div class="eb-notif-item" [class.unread]="!n.read" (click)="openNotification(n)">
+          <span class="eb-notif-icon kind-{{ n.kind }}">
+            <i class="bi"
+               [class.bi-check-circle-fill]="n.kind === 'success'"
+               [class.bi-exclamation-octagon-fill]="n.kind === 'error'"
+               [class.bi-exclamation-triangle-fill]="n.kind === 'warning'"
+               [class.bi-info-circle-fill]="n.kind === 'info'"></i>
+          </span>
+          <div class="eb-notif-content">
+            <div class="d-flex align-items-center justify-content-between gap-2">
+              <span class="fw-semibold small text-body">{{ n.title }}</span>
+              <span class="eb-notif-tag src-{{ n.source }}">
+                @if (n.source === 'KAFKA') { Kafka } @else if (n.source === 'CONSEILLER') { À traiter } @else { Alerte }
+              </span>
+            </div>
+            @if (n.message) {
+              <div class="small text-muted mt-1">{{ n.message }}</div>
+            }
+            <div class="d-flex align-items-center justify-content-between mt-2">
+              <span class="eb-notif-time">
+                <i class="bi bi-clock me-1"></i>{{ n.createdAt | date: 'd MMM, HH:mm' }}
+              </span>
+              <div class="d-flex align-items-center gap-1" (click)="$event.stopPropagation()">
+                @if (!n.read) {
+                  <button type="button" class="btn btn-sm btn-ghost py-0 px-1"
+                          (click)="notifCenter.markRead(n)" title="Marquer comme lu">
+                    <i class="bi bi-check2"></i>
+                  </button>
+                }
+                @if (n.source === 'APP') {
+                  <button type="button" class="btn btn-sm btn-ghost text-danger py-0 px-1"
+                          (click)="notifCenter.removeLocal(n)" title="Supprimer cette alerte">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                }
+              </div>
+            </div>
+          </div>
+          @if (!n.read) {
+            <span class="eb-notif-dot" aria-label="Non lue"></span>
+          }
+        </div>
+      } @empty {
+        <div class="eb-notif-empty">
+          <i class="bi bi-bell-slash fs-2 mb-2 d-block opacity-50"></i>
+          <div class="fw-semibold">Aucune notification ici</div>
+          <div class="small text-muted">Toutes vos notifications Kafka, opérations et alertes apparaîtront ici.</div>
+        </div>
+      }
+    </div>
+
+    <div class="eb-notif-foot">
+      <span class="small text-muted">{{ notifCenter.all().length }} au total</span>
+      <button type="button" class="btn btn-sm btn-outline-secondary"
+              (click)="notifCenter.clearLocal()">
+        <i class="bi bi-trash3 me-1"></i>Vider alertes locales
+      </button>
+    </div>
+  </aside>
+}
+
 <!-- Toasts -->
 <div class="eb-toasts" aria-live="polite">
   @for (t of toasts.toasts(); track t.id) {
     <div class="eb-toast eb-toast-{{ t.kind }}" role="status">
-      <i class="bi" [class.bi-check-circle-fill]="t.kind === 'success'" [class.bi-x-octagon-fill]="t.kind === 'error'" [class.bi-info-circle-fill]="t.kind === 'info'"></i>
+      <i class="bi"
+         [class.bi-check-circle-fill]="t.kind === 'success'"
+         [class.bi-x-octagon-fill]="t.kind === 'error'"
+         [class.bi-exclamation-triangle-fill]="t.kind === 'warning'"
+         [class.bi-info-circle-fill]="t.kind === 'info'"></i>
       <div class="flex-grow-1">
         <div class="fw-semibold">{{ t.title }}</div>
         @if (t.message) { <div class="small opacity-75">{{ t.message }}</div> }

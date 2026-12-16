@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Account, Customer } from '../model/account.model';
 import { LoadingService } from '../services/loading';
+import { ToastService } from '../services/toast';
 
 import { API_BASE } from '../config';
 @Component({
@@ -17,6 +18,7 @@ import { API_BASE } from '../config';
 export class Customers implements OnInit {
   private http = inject(HttpClient);
   public loadService = inject(LoadingService);
+  private toast = inject(ToastService);
 
   customers = signal<Customer[]>([]);
   accounts = signal<Account[]>([]);
@@ -112,14 +114,15 @@ export class Customers implements OnInit {
           this.customers.update((list) => [...list, saved]);
           this.newCustomerName = '';
           this.newCustomerEmail = '';
-          this.successMessage.set(
-            `Client "${saved.name}" (ID: ${saved.id}) ajouté avec succès !`
-          );
+          const msg = `Client "${saved.name}" (ID: ${saved.id}) ajouté avec succès !`;
+          this.successMessage.set(msg);
+          this.toast.success('Nouveau client ajouté', msg, { category: 'BANK', link: '/customers' });
         },
-        error: (err) =>
-          this.errorMessage.set(
-            err.message || "Erreur lors de l'ajout du client."
-          ),
+        error: (err) => {
+          const msg = err.message || "Erreur lors de l'ajout du client.";
+          this.errorMessage.set(msg);
+          this.toast.error('Erreur ajout client', msg, { category: 'ALERT', link: '/customers' });
+        },
       });
   }
 
@@ -151,15 +154,16 @@ export class Customers implements OnInit {
           this.customers.update((list) =>
             list.map((c) => (c.id === editId ? saved : c))
           );
-          this.successMessage.set(
-            `Client #${saved.id} ("${saved.name}") mis à jour avec succès !`
-          );
+          const msg = `Client #${saved.id} ("${saved.name}") mis à jour avec succès !`;
+          this.successMessage.set(msg);
+          this.toast.info('Client modifié', msg, { category: 'BANK', link: '/customers' });
           this.cancelEdit();
         },
-        error: (err) =>
-          this.errorMessage.set(
-            err.message || 'Erreur lors de la modification du client.'
-          ),
+        error: (err) => {
+          const msg = err.message || 'Erreur lors de la modification du client.';
+          this.errorMessage.set(msg);
+          this.toast.error('Erreur modification client', msg, { category: 'ALERT', link: '/customers' });
+        },
       });
   }
 
@@ -175,14 +179,15 @@ export class Customers implements OnInit {
           this.customers.update((list) =>
             list.filter((c) => c.id !== customer.id)
           );
-          this.successMessage.set(
-            `Client #${customer.id} (${customer.name}) supprimé.`
-          );
+          const msg = `Client #${customer.id} (${customer.name}) supprimé.`;
+          this.successMessage.set(msg);
+          this.toast.warning('Client supprimé', msg, { category: 'BANK', link: '/customers' });
         },
-        error: (err) =>
-          this.errorMessage.set(
-            err.message || 'Erreur lors de la suppression du client.'
-          ),
+        error: (err) => {
+          const msg = err.message || 'Erreur lors de la suppression du client.';
+          this.errorMessage.set(msg);
+          this.toast.error('Erreur suppression client', msg, { category: 'ALERT', link: '/customers' });
+        },
       });
   }
 

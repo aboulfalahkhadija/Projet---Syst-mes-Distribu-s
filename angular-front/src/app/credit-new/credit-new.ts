@@ -114,11 +114,16 @@ export class CreditNew {
         this.created.set(r);
         this.step.set(3);
         this.submitting.set(false);
-        this.toast.success('Demande enregistrée', `Référence ${r.reference}`);
+        this.toast.success('Demande de crédit déposée', `Référence ${r.reference} (${r.amount} MAD / ${r.durationMonths} mois)`, {
+          category: 'CREDIT',
+          link: '/credit/mine',
+        });
       },
       error: (e) => {
-        this.error.set(errorMessage(e));
+        const msg = errorMessage(e);
+        this.error.set(msg);
         this.submitting.set(false);
+        this.toast.error('Échec du dépôt de crédit', msg, { category: 'ALERT', link: '/credit/new' });
       },
     });
   }

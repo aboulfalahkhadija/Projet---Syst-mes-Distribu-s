@@ -73,12 +73,79 @@
 
 .eb-backdrop { display: none; }
 
+/* ---------- Centre de notifications & alertes ---------- */
+.eb-notif-backdrop {
+  position: fixed; inset: 0; z-index: 1080; background: rgba(5, 8, 20, .45); backdrop-filter: blur(2px);
+  animation: fadeIn .2s both;
+}
+.eb-notif-drawer {
+  position: fixed; top: 0; right: 0; bottom: 0; z-index: 1090; width: min(430px, 96vw);
+  display: flex; flex-direction: column; background: var(--eb-surface);
+  border-left: 1px solid var(--eb-border-strong); box-shadow: -16px 0 48px rgba(15, 23, 42, .22);
+  animation: slideLeft .25s var(--eb-ease) both;
+}
+@keyframes slideLeft { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+.spin { display: inline-block; animation: spin .8s linear infinite; }
+
+.eb-notif-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem;
+  padding: 1.1rem 1.2rem; border-bottom: 1px solid var(--eb-border);
+}
+.eb-notif-toolbar {
+  display: flex; flex-direction: column; align-items: flex-start; gap: .55rem;
+  padding: .75rem 1.2rem; border-bottom: 1px solid var(--eb-border); background: var(--eb-surface-2);
+}
+.eb-notif-filters { display: flex; flex-wrap: wrap; gap: .35rem; }
+.eb-notif-pill {
+  display: inline-flex; align-items: center; gap: .35rem; padding: .28rem .65rem; border-radius: 999px;
+  font-size: .75rem; font-weight: 600; border: 1px solid var(--eb-border-strong);
+  background: var(--eb-surface); color: var(--eb-text-2); cursor: pointer; transition: all .15s;
+}
+.eb-notif-pill.active { background: var(--eb-primary); border-color: var(--eb-primary); color: #fff; }
+.eb-notif-pill-count { opacity: .75; font-size: .7rem; }
+
+.eb-notif-body { flex: 1; overflow-y: auto; padding: .75rem; display: flex; flex-direction: column; gap: .5rem; }
+.eb-notif-item {
+  position: relative; display: flex; align-items: flex-start; gap: .75rem; padding: .85rem .9rem;
+  border-radius: 14px; border: 1px solid var(--eb-border); background: var(--eb-surface);
+  cursor: pointer; transition: background .15s, border-color .15s;
+}
+.eb-notif-item:hover { background: var(--eb-surface-2); border-color: var(--eb-border-strong); }
+.eb-notif-item.unread { background: var(--eb-primary-soft); border-color: rgba(99, 102, 241, .3); }
+.eb-notif-icon {
+  flex-shrink: 0; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 1rem;
+}
+.eb-notif-icon.kind-success { background: rgba(16, 185, 129, .15); color: #10b981; }
+.eb-notif-icon.kind-error { background: rgba(225, 29, 72, .15); color: #e11d48; }
+.eb-notif-icon.kind-warning { background: rgba(245, 158, 11, .18); color: #d97706; }
+.eb-notif-icon.kind-info { background: rgba(14, 165, 233, .15); color: #0ea5e9; }
+
+.eb-notif-content { flex: 1; min-width: 0; }
+.eb-notif-tag {
+  flex-shrink: 0; font-size: .65rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+  padding: .15rem .45rem; border-radius: 999px;
+}
+.eb-notif-tag.src-KAFKA { background: rgba(79, 70, 229, .14); color: #4f46e5; }
+.eb-notif-tag.src-CONSEILLER { background: rgba(245, 158, 11, .16); color: #b45309; }
+.eb-notif-tag.src-APP { background: rgba(100, 116, 139, .14); color: var(--eb-muted); }
+.eb-notif-time { font-size: .72rem; color: var(--eb-muted); }
+.eb-notif-dot {
+  position: absolute; top: 10px; right: 10px; width: 8px; height: 8px; border-radius: 50%; background: #4f46e5;
+}
+.eb-notif-empty { text-align: center; padding: 3rem 1.5rem; color: var(--eb-muted); }
+.eb-notif-foot {
+  display: flex; align-items: center; justify-content: space-between; padding: .85rem 1.2rem;
+  border-top: 1px solid var(--eb-border); background: var(--eb-surface-2);
+}
+
 /* ---------- Toasts ---------- */
 .eb-toasts { position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 2000; display: flex; flex-direction: column; gap: .6rem; width: min(380px, calc(100vw - 2.5rem)); }
 .eb-toast { display: flex; align-items: flex-start; gap: .75rem; padding: .9rem 1rem; border-radius: 16px; background: var(--eb-surface); border: 1px solid var(--eb-border-strong); box-shadow: var(--eb-shadow-lg); animation: scaleIn .35s var(--eb-ease) both; }
 .eb-toast > i { font-size: 1.2rem; margin-top: 1px; }
 .eb-toast-success > i { color: #10b981; }
 .eb-toast-error > i { color: #e11d48; }
+.eb-toast-warning > i { color: #d97706; }
 .eb-toast-info > i { color: #0ea5e9; }
 
 /* ---------- Sidebar réduite (icônes seules) ---------- */

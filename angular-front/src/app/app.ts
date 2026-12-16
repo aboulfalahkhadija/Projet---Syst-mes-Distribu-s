@@ -1,36 +1,52 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { AuthService } from './services/auth';
-import { CreditApi } from './services/credit';
 import { ThemeService } from './services/theme';
 import { ToastService } from './services/toast';
+import { CenterNotification, NotifFilter, NotificationCenterService } from './services/notification-center';
 
 interface NavItem { label: string; icon: string; link: string; badge?: () => number; }
 interface NavSection { title: string; items: NavItem[]; }
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, DatePipe],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
-export class App implements OnInit {
+export class App implements OnInit, OnDestroy {
   protected auth = inject(AuthService);
   protected theme = inject(ThemeService);
   protected toasts = inject(ToastService);
-  private creditApi = inject(CreditApi);
+  protected notifCenter = inject(NotificationCenterService);
   private router = inject(Router);
 
-  unread = signal<number>(0);
   pageTitle = signal('Vue d’ensemble');
   pageSection = signal('Banque');
   sidebarOpen = signal(false);
   sidebarCollapsed = signal(false);
   routeKey = signal(0);
 
+  readonly notifFilters: { key: NotifFilter; label: string }[] = [
+    { key: 'ALL', label: 'Toutes' },
+    { key: 'UNREAD', label: 'Non lues' },
+    { key: 'CREDIT', label: 'Crédits' },
+    { key: 'BANK', label: 'Banque' },
+    { key: 'ALERT', label: 'Alertes' },
+  ];
+
   toggleSidebarCollapse(): void {
     this.sidebarCollapsed.update((v) => !v);
+  }
+
+  openNotification(item: CenterNotification): void {
+    this.notifCenter.markRead(item);
+    if (item.link) {
+      this.notifCenter.closeDrawer();
+      this.router.navigateByUrl(item.link);
+    }
   }
 
   initials = computed(() => {
@@ -55,7 +71,7 @@ export class App implements OnInit {
         title: 'Mon crédit',
         items: [
           { label: 'Demander un crédit', icon: 'bi-cash-coin', link: '/credit/new' },
-          { label: 'Mes demandes', icon: 'bi-folder2-open', link: '/credit/mine', badge: () => this.unread() },
+          { label: 'Mes demandes', icon: 'bi-folder2-open', link: '/credit/mine', badge: () => this.notifCenter.countFor('CREDIT') > 0 ? this.notifCenter.all().filter((n) => n.source === 'KAFKA' && !n.read).length : 0 },
         ],
       });
     }
@@ -63,7 +79,7 @@ export class App implements OnInit {
       s.push({
         title: 'Conseiller',
         items: [
-          { label: 'Demandes à traiter', icon: 'bi-inboxes', link: '/advisor/requests' },
+          { label: 'Demandes à traiter', icon: 'bi-inboxes', link: '/advisor/requests', badge: () => this.notifCenter.all().filter((n) => n.source === 'CONSEILLER' && !n.read).length },
           { label: 'Tableau de bord', icon: 'bi-bar-chart-line', link: '/advisor/dashboard' },
         ],
       });
@@ -72,6 +88,7 @@ export class App implements OnInit {
   });
 
   ngOnInit(): void {
+    this.notifCenter.start();
     this.router.events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe(() => {
       let snap: ActivatedRouteSnapshot | null = this.router.routerState.snapshot.root;
       while (snap?.firstChild) snap = snap.firstChild;
@@ -79,11 +96,11 @@ export class App implements OnInit {
       this.pageSection.set(snap?.data['section'] ?? 'Banque');
       this.sidebarOpen.set(false);
       this.routeKey.update((k) => k + 1);
-      if (this.auth.isClient) this.refreshUnread();
+      this.notifCenter.sync();
     });
   }
 
-  refreshUnread(): void {
-    this.creditApi.unreadCount().subscribe({ next: (r) => this.unread.set(r.unread), error: () => this.unread.set(0) });
+  ngOnDestroy(): void {
+    this.notifCenter.stop();
   }
 }
